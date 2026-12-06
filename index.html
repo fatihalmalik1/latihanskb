@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latihan Soal CAT – SKB Analis Perkara Peradilan, SKD CPNS &amp; Esai</title>
+<meta name="description" content="Website latihan soal CAT offline: SKB Analis Perkara Peradilan, SKD CPNS (TWK/TIU/TKP), dan esai Potensi Akademik.">
+<!--
+  ============================================================================
+  LATIHAN SOAL CAT  —  satu file, tanpa backend, gratis, bisa offline.
+  Data tersimpan di browser (IndexedDB + localStorage). Backup lewat menu
+  Pengaturan > Ekspor JSON.
+  Library eksternal (CDN, opsional): Chart.js (grafik) dan mammoth.js (impor .docx).
+  Tanpa internet, semua fitur tetap jalan; grafik memakai tampilan cadangan (SVG).
+  ============================================================================
+-->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+<style>
+/* ===================== TEMA & DASAR ===================== */
+:root{
+  --bg:#f3f5fa; --card:#ffffff; --ink:#1b2234; --mut:#667089; --line:#e1e5ef;
+  --pri:#2355d6; --pri2:#1a43ae; --pri-soft:#e8eefd;
+  --ok:#128a52; --ok-soft:#e2f6ec; --bad:#cf3434; --bad-soft:#fdeaea;
+  --warn:#b97300; --warn-soft:#fff3d6; --ragu:#f3b21c; --r:12px;
+  --shadow:0 1px 2px rgba(20,30,60,.06),0 4px 14px rgba(20,30,60,.05);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#10141f;--card:#182030;--ink:#e8ecf6;--mut:#99a3bd;--line:#2a3550;
+    --pri:#5b8cff;--pri2:#7aa2ff;--pri-soft:#1f2c4d;--ok:#3ccf8a;--ok-soft:#14312a;
+    --bad:#ff6b6b;--bad-soft:#3a1d24;--warn:#f1b546;--warn-soft:#3a2f14;--shadow:none}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+h1,h2,h3{line-height:1.25;margin:0 0 .5em}
+h1{font-size:1.5rem} h2{font-size:1.2rem} h3{font-size:1.02rem}
+p{margin:.4em 0}
+a{color:var(--pri)}
+small,.mut{color:var(--mut)}
+.hide{display:none!important}
+
+/* ===================== LAYOUT ===================== */
+.top{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
+.top-in{max-width:1120px;margin:0 auto;padding:8px 14px;display:flex;align-items:center;gap:14px}
+.brand{font-weight:800;color:var(--pri);white-space:nowrap;font-size:1.05rem}
+.brand small{display:block;font-weight:500;font-size:.68rem;color:var(--mut)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border:0;padding:8px 12px;border-radius:8px;font:inherit;color:var(--mut);cursor:pointer;font-weight:600}
+nav button:hover{background:var(--pri-soft)}
+nav button.on{background:var(--pri-soft);color:var(--pri)}
+main{max-width:1120px;margin:0 auto;padding:16px 14px 90px}
+@media(max-width:720px){
+  .top-in{justify-content:space-between}
+  nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);justify-content:space-around;padding:4px 2px calc(4px + env(safe-area-inset-bottom));flex-wrap:nowrap;z-index:25}
+  nav button{flex:1;padding:6px 2px;font-size:.68rem;display:flex;flex-direction:column;align-items:center;gap:1px}
+  nav button .ic{font-size:1.15rem}
+}
+@media(min-width:721px){nav button .ic{display:none}}
+
+/* ===================== KOMPONEN ===================== */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+.card h2,.card h3{margin-top:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row.sb{justify-content:space-between}
+.grow{flex:1}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.cards .card{margin:0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.stat b{display:block;font-size:1.5rem;line-height:1.2}
+.stat span{color:var(--mut);font-size:.8rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px;border-radius:9px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.btn:hover{border-color:var(--pri)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.pri:hover{background:var(--pri2)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.danger.fill{background:var(--bad);color:#fff}
+.btn.ghost{background:transparent}
+.btn.sm{padding:5px 10px;font-size:.85rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.74rem;font-weight:700;background:var(--pri-soft);color:var(--pri);vertical-align:middle}
+.badge.ok{background:var(--ok-soft);color:var(--ok)} .badge.bad{background:var(--bad-soft);color:var(--bad)}
+.badge.warn{background:var(--warn-soft);color:var(--warn)} .badge.gray{background:var(--line);color:var(--mut)}
+.banner{border-radius:var(--r);padding:12px 14px;margin-bottom:14px;background:var(--warn-soft);color:var(--ink);border:1px solid var(--warn)}
+.banner.info{background:var(--pri-soft);border-color:var(--pri)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button,.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 13px;border-radius:99px;font:inherit;font-weight:600;cursor:pointer}
+.tabs button.on,.chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-size:.78rem;text-transform:uppercase;letter-spacing:.03em}
+.tw{overflow-x:auto}
+.bar{height:9px;background:var(--line);border-radius:99px;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;background:var(--pri);border-radius:99px}
+.bar i.ok{background:var(--ok)} .bar i.bad{background:var(--bad)} .bar i.warn{background:var(--ragu)}
+.bar .mark{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
+
+/* Form */
+label{display:block;font-weight:600;font-size:.86rem;margin:10px 0 4px}
+input[type=text],input[type=number],input[type=search],select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font:inherit}
+textarea{min-height:90px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--pri);outline-offset:0;border-color:transparent}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 12px}
+@media(max-width:640px){.grid2,.grid3{grid-template-columns:1fr}}
+.chk{display:flex;gap:9px;align-items:flex-start;font-weight:500;margin:8px 0}
+.chk input{margin-top:4px;width:18px;height:18px;flex:none}
+.opt-row{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.opt-row b{width:20px;flex:none}
+.opt-row input[type=number]{width:70px;flex:none}
+.hint{font-size:.82rem;color:var(--mut)}
+pre.code{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px;overflow:auto;font-size:.8rem;white-space:pre-wrap}
+
+/* ===================== TAMPILAN UJIAN (ala CAT BKN) ===================== */
+.exam-top{position:sticky;top:0;z-index:30;background:var(--pri);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 14px;margin:-16px -14px 14px;flex-wrap:wrap}
+.exam-top .t{flex:1;min-width:0}
+.exam-top .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exam-top .t small{color:#dbe5ff}
+.timer{font:700 1.5rem/1 ui-monospace,Menlo,Consolas,monospace;background:rgba(0,0,0,.25);padding:8px 14px;border-radius:9px;letter-spacing:.04em}
+.timer.low{background:var(--bad);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.65}}
+.exam-top .btn{background:#fff;color:var(--pri);border-color:#fff}
+.exam-main{display:grid;grid-template-columns:1fr 310px;gap:14px;align-items:start}
+.qpane{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
+.qtext{font-size:1.05rem;white-space:pre-wrap;margin:10px 0 16px}
+.opt{display:flex;gap:12px;width:100%;text-align:left;align-items:flex-start;background:var(--card);border:2px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:9px;font:inherit;color:var(--ink);cursor:pointer}
+.opt:hover{border-color:var(--pri)}
+.opt .l{flex:none;width:30px;height:30px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-weight:800}
+.opt.sel{border-color:var(--pri);background:var(--pri-soft)}
+.opt.sel .l{background:var(--pri);color:#fff}
+.navrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.navrow .sp{flex:1}
+.btn.ragu.on{background:var(--ragu);border-color:var(--ragu);color:#222}
+.gridpane{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;position:sticky;top:78px;max-height:calc(100vh - 96px);overflow:auto}
+.qgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.glabel{grid-column:1/-1;font-size:.74rem;font-weight:800;color:var(--mut);margin-top:6px;letter-spacing:.05em}
+.qn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 0;font:inherit;font-weight:700;cursor:pointer}
+.qn.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.qn.doubt{background:var(--ragu);border-color:var(--ragu);color:#222}
+.qn.cur{outline:3px solid var(--pri);outline-offset:1px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:.76rem;color:var(--mut);margin:8px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line);vertical-align:-1px;margin-right:4px}
+.legend i.d{background:var(--ok);border-color:var(--ok)} .legend i.r{background:var(--ragu);border-color:var(--ragu)}
+.only-m{display:none}
+@media(max-width:860px){
+  .exam-main{grid-template-columns:1fr}
+  .gridpane{display:none;position:static;max-height:none}
+  .gridpane.show{display:block}
+  .only-m{display:inline-flex}
+  .qgrid{grid-template-columns:repeat(6,1fr)}
+}
+.essay-area{min-height:260px;font-size:1rem;line-height:1.6}
+.counter{display:flex;gap:14px;font-size:.82rem;color:var(--mut);margin-top:4px;flex-wrap:wrap}
+.overlay{position:fixed;inset:0;background:rgba(10,15,30,.78);z-index:60;display:grid;place-items:center;padding:20px}
+
+/* ===================== HASIL & PEMBAHASAN ===================== */
+.score-big{font-size:2.2rem;font-weight:800;line-height:1.1}
+.rev-opt{display:flex;gap:10px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;margin-bottom:6px}
+.rev-opt.key{background:var(--ok-soft);border-color:var(--ok)}
+.rev-opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.rev-opt b{flex:none;width:22px}
+.expl{background:var(--bg);border-left:4px solid var(--pri);border-radius:6px;padding:10px 12px;margin-top:10px;white-space:pre-wrap}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+.ans-box{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px 12px;white-space:pre-wrap;min-height:60px}
+.rub{display:flex;gap:9px;align-items:flex-start;padding:7px 0;border-bottom:1px dashed var(--line)}
+.rub input{margin-top:5px;width:18px;height:18px;flex:none}
+.rub .k{font-size:.78rem;color:var(--mut)}
+canvas{max-width:100%}
+.chartbox{position:relative;height:260px}
+
+/* Modal & toast */
+#modal{position:fixed;inset:0;background:rgba(10,15,30,.6);z-index:80;display:none;place-items:center;padding:18px}
+#modal.on{display:grid}
+.mbox{background:var(--card);border-radius:14px;padding:20px;max-width:440px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.mrow{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+#toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:#1b2234;color:#fff;padding:10px 16px;border-radius:99px;z-index:90;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header class="top" id="topbar">
+  <div class="top-in">
+    <div class="brand">Latihan CAT<small>SKB · SKD · Esai</small></div>
+    <nav id="nav"></nav>
+  </div>
+</header>
+<main id="app"><p class="mut">Memuat…</p></main>
+<div id="modal"></div>
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* =====================================================================
+   1. UTILITAS
+   ===================================================================== */
+const $  = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const clone = o => JSON.parse(JSON.stringify(o));
+const sum = a => a.reduce((x, y) => x + y, 0);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const LETTERS = ['A','B','C','D','E'];
+const CATS = ['SKB','TWK','TIU','TKP'];
+const DIFFS = ['mudah','sedang','sulit'];
+const fmtTime = sec => { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60; return (h ? h + ':' : '') + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0'); };
+const fmtDate = ts => new Date(ts).toLocaleString('id-ID', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'});
+const fmtShort = ts => new Date(ts).toLocaleDateString('id-ID', {day:'2-digit', month:'short'});
+const dayKey = ts => { const d = new Date(ts); return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); };
+const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9À-ɏ]+/g, ' ').trim();
+const trunc = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + '…' : s; };
+const opts = (list, cur) => list.map(o => { const v = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : o; return `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(l)}</option>`; }).join('');
+const wordCount = t => (String(t).trim().match(/\S+/g) || []).length;
+
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+
+/* Dialog konfirmasi sederhana (mengembalikan Promise<boolean>) */
+function ask(html, ok = 'Ya', cancel = 'Batal', danger = false) {
+  return new Promise(res => {
+    const m = $('#modal');
+    m.innerHTML = `<div class="mbox">${html}<div class="mrow">${cancel ? `<button class="btn ghost" data-m="0">${cancel}</button>` : ''}<button class="btn ${danger ? 'danger fill' : 'pri'}" data-m="1">${ok}</button></div></div>`;
+    m.classList.add('on');
+    const h = e => {
+      const b = e.target.closest('[data-m]');
+      if (!b && e.target !== m) return;
+      m.classList.remove('on'); m.removeEventListener('click', h);
+      res(!!b && b.dataset.m === '1');
+    };
+    m.addEventListener('click', h);
+  });
+}
+
+function download(name, text, mime = 'application/json') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type: mime + ';charset=utf-8'}));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* =====================================================================
+   2. PENYIMPANAN
+      - State utama (bank soal, paket, riwayat, pengaturan) -> IndexedDB
+        (cadangan: localStorage bila IndexedDB tidak tersedia)
+      - Sesi ujian aktif (jawaban + sisa waktu + draf esai) -> localStorage,
+        ditulis sinkron tiap perubahan agar aman saat browser ditutup.
+   ===================================================================== */
+const Store = {
+  db: null, timer: null,
+  open() {
+    return new Promise(res => {
+      try {
+        const r = indexedDB.open('cat-latihan', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('kv');
+        r.onsuccess = () => { this.db = r.result; res(true); };
+        r.onerror = () => res(false); r.onblocked = () => res(false);
+      } catch (e) { res(false); }
+    });
+  },
+  get(key) {
+    return new Promise(res => {
+      if (!this.db) { try { res(JSON.parse(localStorage.getItem('cat:' + key))); } catch (e) { res(null); } return; }
+      try { const t = this.db.transaction('kv').objectStore('kv').get(key); t.onsuccess = () => res(t.result ?? null); t.onerror = () => res(null); } catch (e) { res(null); }
+    });
+  },
+  put(key, val) {
+    return new Promise(res => {
+      if (!this.db) { try { localStorage.setItem('cat:' + key, JSON.stringify(val)); res(true); } catch (e) { toast('Penyimpanan penuh! Ekspor backup lalu hapus data lama.'); res(false); } return; }
+      try { const tx = this.db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(val, key); tx.oncomplete = () => res(true); tx.onerror = () => res(false); } catch (e) { res(false); }
+    });
+  },
+  schedule() { clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 300); },
+  flush() { clearTimeout(this.timer); return this.put('state', S); }
+};
+
+const DEFAULT_SETTINGS = {
+  dur: {SKB: 60, SKD: 100, ESAI: 90, CAMPURAN: 120},       // menit
+  skdCount: {TWK: 30, TIU: 35, TKP: 45},                   // jumlah soal default paket SKD
+  pass: {TWK: 65, TIU: 80, TKP: 156},                      // passing grade
+  skdPoint: 5,                                             // poin benar TWK/TIU
+  skb: {benar: 4, salah: 0, kosong: 0, pass: 0},           // pass 0 = tidak dipakai
+  shuffleQ: false, shuffleO: false, autoNext: true
+};
+
+let S = null;           // state utama
+const Sess = {          // sesi ujian aktif
+  cur: null,
+  key: 'cat:sesi-aktif',
+  save() { if (!this.cur) return; try { localStorage.setItem(this.key, JSON.stringify(this.cur)); } catch (e) { toast('Gagal menyimpan sesi (penyimpanan penuh).'); } },
+  load() { try { this.cur = JSON.parse(localStorage.getItem(this.key)); } catch (e) { this.cur = null; } },
+  clear() { this.cur = null; try { localStorage.removeItem(this.key); } catch (e) {} }
+};
+
+function freshState() {
+  return {v: 1, seeded: false, settings: clone(DEFAULT_SETTINGS), questions: [], essays: [], packages: [], attempts: [], flagged: [], wrong: {}};
+}
+function migrate(s) {
+  const f = freshState();
+  s = Object.assign(f, s || {});
+  s.settings = Object.assign(clone(DEFAULT_SETTINGS), s.settings || {});
+  ['dur','skdCount','pass','skb'].forEach(k => s.settings[k] = Object.assign({}, DEFAULT_SETTINGS[k], s.settings[k] || {}));
+  ['questions','essays','packages','attempts','flagged'].forEach(k => { if (!Array.isArray(s[k])) s[k] = []; });
+  if (!s.wrong || typeof s.wrong !== 'object') s.wrong = {};
+  return s;
+}
+
+/* =====================================================================
+   3. DATA CONTOH  (ditandai sample:true — bisa dihapus di Pengaturan)
+   ===================================================================== */
+const mc = (id, cat, topic, text, o, key, explain, diff = 'sedang') => ({id, type: 'mc', cat, topic, text, options: Object.fromEntries(o.map((x, i) => [LETTERS[i], x])), key, weights: null, explain, difficulty: diff, sample: true});
+const tkp = (id, topic, text, o, w, explain) => ({id, type: 'mc', cat: 'TKP', topic, text, options: Object.fromEntries(o.map((x, i) => [LETTERS[i], x])), key: '', weights: Object.fromEntries(w.map((x, i) => [LETTERS[i], x])), explain, difficulty: 'sedang', sample: true});
+const es = (id, topic, text, model, rubric, legal) => ({id, type: 'essay', topic, text, model, rubric: rubric.map(([point, keywords, weight]) => ({point, keywords, weight})), legal, sample: true});
+
+const SAMPLE_MC = [
+  /* ---------- SKB Analis Perkara Peradilan ---------- */
+  mc('smp-skb-1','SKB','Kekuasaan Kehakiman','Menurut Pasal 24 ayat (2) UUD 1945, kekuasaan kehakiman dilakukan oleh ...',
+    ['Mahkamah Agung dan badan peradilan di bawahnya serta oleh sebuah Mahkamah Konstitusi','Mahkamah Agung, Mahkamah Konstitusi, dan Komisi Yudisial','Mahkamah Agung dan Kejaksaan Agung','Mahkamah Konstitusi dan Komisi Yudisial','Mahkamah Agung, Kepolisian, dan Kejaksaan'],'A',
+    'Pasal 24 ayat (2) UUD 1945: kekuasaan kehakiman dilakukan oleh sebuah Mahkamah Agung dan badan peradilan yang berada di bawahnya dalam lingkungan peradilan umum, agama, militer, tata usaha negara, dan oleh sebuah Mahkamah Konstitusi.\nDasar hukum: Pasal 24 ayat (2) UUD 1945; Pasal 18 UU No. 48 Tahun 2009 tentang Kekuasaan Kehakiman.','mudah'),
+  mc('smp-skb-2','SKB','Upaya Hukum','Upaya hukum luar biasa terhadap putusan perdata yang telah berkekuatan hukum tetap adalah ...',
+    ['Banding','Kasasi','Verzet','Peninjauan kembali','Eksepsi'],'D',
+    'Banding dan kasasi adalah upaya hukum biasa, verzet adalah perlawanan terhadap putusan verstek (upaya hukum biasa), sedangkan eksepsi adalah tangkisan. Peninjauan kembali (PK) merupakan upaya hukum luar biasa terhadap putusan yang telah berkekuatan hukum tetap.\nDasar hukum: Pasal 66 dst. UU No. 14 Tahun 1985 tentang Mahkamah Agung sebagaimana diubah dengan UU No. 5 Tahun 2004 dan UU No. 3 Tahun 2009.','mudah'),
+  mc('smp-skb-3','SKB','Upaya Hukum','Permohonan kasasi disampaikan melalui panitera pengadilan tingkat pertama dalam tenggang waktu ... sesudah putusan atau penetapan pengadilan diberitahukan kepada pemohon.',
+    ['7 hari','14 hari','30 hari','40 hari','90 hari'],'B',
+    'Tenggang waktu pengajuan permohonan kasasi adalah 14 (empat belas) hari sesudah putusan atau penetapan pengadilan diberitahukan kepada pemohon.\nDasar hukum: Pasal 46 ayat (1) UU No. 14 Tahun 1985 jo. UU No. 5 Tahun 2004 jo. UU No. 3 Tahun 2009.'),
+  mc('smp-skb-4','SKB','Hukum Acara Pidana','Menurut KUHAP, permintaan banding perkara pidana diajukan dalam tenggang waktu ... sesudah putusan dijatuhkan atau diberitahukan kepada terdakwa yang tidak hadir.',
+    ['3 hari','7 hari','14 hari','21 hari','30 hari'],'B',
+    'Permintaan banding diajukan dalam waktu tujuh hari sesudah putusan dijatuhkan atau setelah putusan diberitahukan kepada terdakwa yang tidak hadir pada waktu putusan dijatuhkan.\nDasar hukum: Pasal 233 ayat (2) UU No. 8 Tahun 1981 tentang KUHAP.'),
+  mc('smp-skb-5','SKB','Mediasi','Berdasarkan PERMA No. 1 Tahun 2016, proses mediasi di pengadilan berlangsung paling lama ... sejak penetapan perintah melakukan mediasi.',
+    ['14 hari kerja','30 hari kerja','40 hari kerja','60 hari kerja','90 hari kerja'],'B',
+    'Proses mediasi berlangsung paling lama 30 hari kerja sejak penetapan perintah melakukan mediasi, dan atas dasar kesepakatan para pihak dapat diperpanjang paling lama 30 hari kerja.\nDasar hukum: Pasal 24 PERMA No. 1 Tahun 2016 tentang Prosedur Mediasi di Pengadilan.','sulit'),
+  mc('smp-skb-6','SKB','Kekuasaan Kehakiman','Pasal 2 ayat (4) UU No. 48 Tahun 2009 menyatakan bahwa peradilan dilakukan dengan ...',
+    ['Sederhana, cepat, dan biaya ringan','Terbuka, adil, dan objektif','Cepat, tepat, dan akuntabel','Mandiri, jujur, dan profesional','Sederhana, transparan, dan gratis'],'A',
+    'Asas peradilan sederhana, cepat, dan biaya ringan ditegaskan dalam Pasal 2 ayat (4) UU No. 48 Tahun 2009 tentang Kekuasaan Kehakiman.','mudah'),
+  mc('smp-skb-7','SKB','Administrasi Perkara','Perkara gugatan perdata biasa yang didaftarkan di Pengadilan Negeri diberi kode nomor perkara ...',
+    ['Pdt.P','Pdt.G','Pid.B','Pdt.Sus-PHI','Pid.Sus'],'B',
+    'Kode Pdt.G dipakai untuk perkara gugatan perdata, Pdt.P untuk permohonan, Pid.B untuk perkara pidana biasa, Pid.Sus untuk pidana khusus, dan Pdt.Sus-PHI untuk perselisihan hubungan industrial.\nDasar: Pedoman Pelaksanaan Tugas dan Administrasi Pengadilan (Buku II) Mahkamah Agung.'),
+  mc('smp-skb-8','SKB','Komisi Yudisial','Berdasarkan Pasal 24A ayat (3) UUD 1945, calon hakim agung ...',
+    ['Diusulkan Komisi Yudisial kepada DPR untuk mendapat persetujuan, lalu ditetapkan sebagai hakim agung oleh Presiden','Dipilih langsung oleh Presiden lalu dilantik Ketua Mahkamah Agung','Dipilih oleh Mahkamah Agung dan ditetapkan oleh DPR','Diusulkan DPR kepada Presiden tanpa melalui Komisi Yudisial','Dipilih oleh seluruh hakim tinggi di Indonesia'],'A',
+    'Calon hakim agung diusulkan Komisi Yudisial kepada DPR untuk mendapatkan persetujuan dan selanjutnya ditetapkan sebagai hakim agung oleh Presiden.\nDasar hukum: Pasal 24A ayat (3) UUD 1945.','sulit'),
+  mc('smp-skb-9','SKB','Pembuktian','Menurut Pasal 163 HIR, beban pembuktian dalam perkara perdata dipikul oleh pihak yang ...',
+    ['Memegang kekuasaan lebih besar','Mendalilkan adanya suatu hak atau peristiwa','Berstatus sebagai tergugat','Paling banyak menghadirkan saksi','Ditunjuk oleh panitera'],'B',
+    'Barang siapa mengaku mempunyai hak atau menyebut suatu peristiwa untuk meneguhkan haknya atau membantah hak orang lain wajib membuktikan adanya hak atau peristiwa itu (actori incumbit probatio).\nDasar hukum: Pasal 163 HIR / Pasal 283 RBg / Pasal 1865 KUH Perdata.'),
+  mc('smp-skb-10','SKB','Peradilan Tata Usaha Negara','Sengketa antara orang atau badan hukum perdata dengan badan atau pejabat tata usaha negara akibat dikeluarkannya keputusan tata usaha negara diadili oleh ...',
+    ['Pengadilan Negeri','Pengadilan Agama','Pengadilan Tata Usaha Negara','Pengadilan Militer','Mahkamah Konstitusi'],'C',
+    'Sengketa tata usaha negara menjadi kewenangan Peradilan Tata Usaha Negara.\nDasar hukum: UU No. 5 Tahun 1986 tentang PTUN sebagaimana diubah dengan UU No. 9 Tahun 2004 dan UU No. 51 Tahun 2009.','mudah'),
+
+  /* ---------- SKD: TWK ---------- */
+  mc('smp-twk-1','TWK','UUD 1945','Pasal 1 ayat (3) UUD 1945 menegaskan bahwa Negara Indonesia adalah negara ...',
+    ['Kekuasaan','Hukum','Federal','Agama','Kepulauan'],'B','Pasal 1 ayat (3) UUD 1945: "Negara Indonesia adalah negara hukum".','mudah'),
+  mc('smp-twk-2','TWK','Sejarah Nasional','Kongres Pemuda II yang melahirkan ikrar Sumpah Pemuda diakhiri dan diikrarkan pada tanggal ...',
+    ['20 Mei 1908','28 Oktober 1928','17 Agustus 1945','1 Juni 1945','22 Oktober 1945'],'B','Kongres Pemuda II berlangsung 27–28 Oktober 1928 di Batavia dan menghasilkan Sumpah Pemuda pada 28 Oktober 1928.','mudah'),
+  mc('smp-twk-3','TWK','UUD 1945','Perubahan (amandemen) UUD 1945 dilakukan sebanyak ... kali sejak tahun 1999 sampai 2002.',
+    ['2','3','4','5','6'],'C','UUD 1945 diubah empat kali: 1999, 2000, 2001, dan 2002.','mudah'),
+  /* ---------- SKD: TIU ---------- */
+  mc('smp-tiu-1','TIU','Numerik – Deret','Lanjutkan deret berikut: 2, 6, 12, 20, 30, ...',
+    ['36','40','42','44','48'],'C','Pola: n × (n+1) → 1×2, 2×3, 3×4, 4×5, 5×6, maka suku berikutnya 6×7 = 42. Selisih antar suku: 4, 6, 8, 10, 12.'),
+  mc('smp-tiu-2','TIU','Verbal – Analogi','HAKIM : PUTUSAN = PENULIS : ...',
+    ['Penerbit','Buku','Pembaca','Pena','Perpustakaan'],'B','Hakim menghasilkan putusan; penulis menghasilkan karya berupa buku.','mudah'),
+  mc('smp-tiu-3','TIU','Logika – Silogisme','Semua pegawai pengadilan wajib menjaga kerahasiaan berkas. Sebagian pegawai pengadilan adalah juru sita. Kesimpulan yang pasti benar adalah ...',
+    ['Semua juru sita adalah pegawai pengadilan','Sebagian juru sita wajib menjaga kerahasiaan berkas','Tidak ada juru sita yang wajib menjaga kerahasiaan berkas','Semua yang wajib menjaga kerahasiaan berkas adalah juru sita','Sebagian pegawai pengadilan bukan juru sita'],'B','Juru sita yang merupakan pegawai pengadilan termasuk dalam "semua pegawai pengadilan", sehingga sebagian juru sita wajib menjaga kerahasiaan berkas.','sedang'),
+  /* ---------- SKD: TKP (bobot 1–5 per opsi) ---------- */
+  tkp('smp-tkp-1','Profesionalisme','Menjelang akhir jam kerja, atasan meminta Anda menyelesaikan laporan yang harus dikirim malam ini, padahal Anda sudah punya janji pribadi. Sikap Anda ...',
+    ['Menyelesaikan laporan secepat mungkin meski kurang teliti agar bisa pergi tepat waktu','Mengatur ulang janji pribadi dan menyelesaikan laporan dengan teliti tepat waktu','Mengabaikan permintaan karena sudah di luar jam kerja','Meminta rekan membantu sebagian laporan lalu memeriksa hasil akhirnya sendiri','Menyampaikan keberatan dan meminta laporan dikerjakan besok'],[3,5,1,4,2],'Bobot tertinggi untuk sikap yang bertanggung jawab pada tugas dinas dengan tetap menjaga kualitas. Pendelegasian yang tetap diawasi cukup baik (4).'),
+  tkp('smp-tkp-2','Pelayanan Publik','Seorang pencari keadilan mengeluh karena antrean pelayanan di loket terlalu lama. Tindakan Anda ...',
+    ['Mengarahkannya menemui atasan tanpa memberi penjelasan','Meminta maaf, menjelaskan alur dan perkiraan waktu, serta memastikan ia dilayani sesuai urutan','Mengabaikan keluhan karena sedang sibuk','Menegaskan bahwa antrean sesuai nomor dan memintanya menunggu','Meminta maaf, menjelaskan antrean, lalu mencatat keluhan sebagai masukan perbaikan layanan'],[2,5,1,3,4],'Pelayanan prima: empati, informasi yang jelas, dan tetap adil. Mencatat keluhan sebagai perbaikan juga baik (4).'),
+  tkp('smp-tkp-3','Teknologi Informasi','Kantor Anda mulai memakai aplikasi baru yang menurut Anda rumit. Anda ...',
+    ['Tetap memakai cara lama sambil menunggu aplikasi disempurnakan','Meminta rekan mengerjakan bagian yang memakai aplikasi','Mengikuti pelatihan, bertanya pada rekan yang paham, dan berlatih rutin','Membaca panduan sendiri secara bertahap lalu mencobanya','Menolak memakai aplikasi tersebut'],[3,2,5,4,1],'Sikap adaptif dan proaktif belajar teknologi baru mendapat bobot tertinggi.'),
+  tkp('smp-tkp-4','Integritas','Seorang rekan menawarkan "uang terima kasih" dari pihak berperkara untuk dibagi bersama. Sikap Anda ...',
+    ['Menolak tegas dan melaporkannya melalui mekanisme pelaporan gratifikasi','Menolak tegas tanpa melaporkan','Menolak halus lalu menyarankan rekan tidak mengulanginya','Membiarkan dan tidak ikut campur','Ikut menerima bagian agar hubungan tetap baik'],[5,4,3,2,1],'Integritas: menolak dan melaporkan sesuai ketentuan pengendalian gratifikasi adalah langkah paling tepat.')
+];
+
+const SAMPLE_ESSAY = [
+  es('smp-es-1','Kedudukan dan Fungsi Mahkamah Agung','Jelaskan kedudukan dan fungsi Mahkamah Agung dalam sistem ketatanegaraan Republik Indonesia.',
+    'Mahkamah Agung (MA) adalah pelaku kekuasaan kehakiman yang merdeka bersama Mahkamah Konstitusi, dan merupakan pengadilan negara tertinggi dari keempat lingkungan peradilan, yaitu peradilan umum, agama, militer, dan tata usaha negara. MA berfungsi (1) sebagai fungsi peradilan: memeriksa dan memutus kasasi, peninjauan kembali, serta sengketa kewenangan mengadili; (2) fungsi pengawasan terhadap jalannya peradilan dan perilaku hakim di bawahnya; (3) fungsi mengatur, yaitu menerbitkan Peraturan Mahkamah Agung (Perma) untuk mengisi kekosongan hukum acara; (4) fungsi nasihat berupa pertimbangan hukum kepada lembaga negara lain, misalnya grasi dan rehabilitasi; dan (5) fungsi administratif, termasuk pembinaan organisasi, administrasi, dan finansial badan peradilan dalam sistem satu atap.',
+    [['Kedudukan MA sebagai pelaku kekuasaan kehakiman yang merdeka',['kekuasaan kehakiman','merdeka','tertinggi'],20],
+     ['MA sebagai puncak empat lingkungan peradilan (umum, agama, militer, tata usaha negara)',['tertinggi','umum','agama','militer','tata usaha negara'],20],
+     ['Fungsi peradilan: kasasi, peninjauan kembali, sengketa kewenangan mengadili',['kasasi','peninjauan kembali','kewenangan mengadili'],20],
+     ['Fungsi pengawasan atas peradilan dan perilaku hakim di bawahnya',['pengawasan','perilaku','di bawahnya'],15],
+     ['Fungsi mengatur: Perma untuk mengisi kekosongan hukum',['mengatur','perma','peraturan mahkamah agung','kekosongan'],15],
+     ['Fungsi nasihat dan administratif (pertimbangan hukum, satu atap)',['nasihat','pertimbangan','administrasi','satu atap'],10]],
+    'Pasal 24 dan 24A UUD 1945; UU No. 14 Tahun 1985 jo. UU No. 5 Tahun 2004 jo. UU No. 3 Tahun 2009 tentang Mahkamah Agung; UU No. 48 Tahun 2009.'),
+  es('smp-es-2','Tugas dan Wewenang Mahkamah Agung','Uraikan tugas dan wewenang Mahkamah Agung, termasuk kasasi, peninjauan kembali, dan uji materiil.',
+    'Mahkamah Agung berwenang mengadili pada tingkat kasasi terhadap putusan pengadilan tingkat banding atau tingkat terakhir dari semua lingkungan peradilan, dengan alasan tidak berwenang atau melampaui batas wewenang, salah menerapkan atau melanggar hukum yang berlaku, atau lalai memenuhi syarat yang diwajibkan peraturan. MA juga memeriksa peninjauan kembali terhadap putusan yang telah berkekuatan hukum tetap, misalnya karena ditemukan bukti baru (novum). MA menguji secara materiil peraturan perundang-undangan di bawah undang-undang terhadap undang-undang (uji materiil). MA memutus sengketa kewenangan mengadili antarpengadilan, memberi pertimbangan hukum kepada Presiden dalam permohonan grasi dan rehabilitasi, mengajukan tiga calon hakim konstitusi, serta melakukan pengawasan dan mengatur melalui Perma.',
+    [['Kasasi: memeriksa dan memutus putusan tingkat banding/tingkat akhir; alasan salah penerapan hukum atau tidak berwenang',['kasasi','penerapan hukum','berwenang'],20],
+     ['Peninjauan kembali terhadap putusan berkekuatan hukum tetap (misal novum)',['peninjauan kembali','hukum tetap','bukti baru','novum'],20],
+     ['Uji materiil peraturan di bawah undang-undang terhadap undang-undang',['uji materiil','di bawah undang-undang','bertentangan'],20],
+     ['Memutus sengketa kewenangan mengadili antarpengadilan',['sengketa kewenangan','kewenangan mengadili','antar'],15],
+     ['Memberi pertimbangan hukum (grasi, rehabilitasi)',['grasi','rehabilitasi','pertimbangan'],10],
+     ['Wewenang lain: mengajukan hakim konstitusi, pengawasan, Perma',['hakim konstitusi','pengawasan','perma'],15]],
+    'Pasal 24A ayat (1) UUD 1945; Pasal 28–33 UU No. 14 Tahun 1985 jo. UU No. 3 Tahun 2009; Perma tentang Hak Uji Materiil.'),
+  es('smp-es-3','Perbedaan MA dan Mahkamah Konstitusi','Jelaskan perbedaan Mahkamah Agung dan Mahkamah Konstitusi dari sisi kewenangan dan sifat putusannya.',
+    'MA dan MK sama-sama pelaku kekuasaan kehakiman menurut Pasal 24 ayat (2) UUD 1945 dan kedudukannya setara. MA berwenang mengadili kasasi, memutus peninjauan kembali, dan menguji peraturan di bawah undang-undang terhadap undang-undang. MK berwenang menguji undang-undang terhadap UUD 1945, memutus sengketa kewenangan lembaga negara yang kewenangannya diberikan UUD, memutus pembubaran partai politik, memutus perselisihan hasil pemilihan umum, serta memberi putusan atas pendapat DPR tentang dugaan pelanggaran oleh Presiden dan/atau Wakil Presiden. Putusan MK bersifat tingkat pertama dan terakhir serta final dan mengikat, sedangkan di MA terdapat tingkatan dan upaya hukum. MK terdiri atas sembilan hakim konstitusi yang diajukan masing-masing tiga oleh DPR, Presiden, dan MA.',
+    [['Keduanya pelaku kekuasaan kehakiman yang setara (Pasal 24 ayat 2)',['kekuasaan kehakiman','setara','pasal 24'],15],
+     ['Kewenangan MA: kasasi, PK, uji peraturan di bawah UU',['kasasi','peninjauan kembali','di bawah undang-undang'],20],
+     ['Kewenangan MK: menguji UU terhadap UUD 1945',['uji undang-undang','menguji undang-undang','undang-undang dasar','uud 1945'],20],
+     ['Kewenangan lain MK: sengketa lembaga negara, bubar parpol, hasil pemilu, pendapat DPR',['sengketa kewenangan lembaga negara','pembubaran partai politik','hasil pemilihan umum','hasil pemilu','pelanggaran'],20],
+     ['Sifat putusan MK: pertama dan terakhir, final dan mengikat',['final','mengikat','pertama dan terakhir'],15],
+     ['Komposisi MK: 9 hakim konstitusi (DPR, Presiden, MA)',['sembilan','hakim konstitusi','presiden','dpr'],10]],
+    'Pasal 24, 24A, 24C UUD 1945; UU No. 24 Tahun 2003 jo. UU No. 7 Tahun 2020 tentang Mahkamah Konstitusi; UU No. 3 Tahun 2009.'),
+  es('smp-es-4','Peran Komisi Yudisial','Jelaskan kedudukan, wewenang, dan peran Komisi Yudisial dalam sistem peradilan di Indonesia.',
+    'Komisi Yudisial (KY) adalah lembaga negara yang bersifat mandiri sebagaimana Pasal 24B UUD 1945. KY berwenang mengusulkan pengangkatan hakim agung (dan hakim ad hoc di MA) kepada DPR, serta menjaga dan menegakkan kehormatan, keluhuran martabat, serta perilaku hakim. Untuk itu KY menerima laporan masyarakat, melakukan pemeriksaan, dan merekomendasikan sanksi kepada MA. KY bersama MA menyusun Kode Etik dan Pedoman Perilaku Hakim (KEPPH) dan dapat membentuk Majelis Kehormatan Hakim. KY tidak menilai substansi atau teknis yudisial putusan agar independensi hakim tetap terjaga.',
+    [['KY sebagai lembaga negara yang mandiri (Pasal 24B UUD 1945)',['mandiri','pasal 24b','lembaga negara','independen'],15],
+     ['Mengusulkan pengangkatan hakim agung kepada DPR',['mengusulkan','hakim agung','dpr','dewan perwakilan rakyat'],25],
+     ['Menjaga dan menegakkan kehormatan, keluhuran martabat, dan perilaku hakim',['kehormatan','keluhuran martabat','perilaku hakim'],25],
+     ['Menerima laporan masyarakat, pemeriksaan, dan rekomendasi sanksi',['laporan','pemeriksaan','sanksi'],15],
+     ['Kerja sama dengan MA: KEPPH bersama, Majelis Kehormatan Hakim',['kode etik','pedoman perilaku','majelis kehormatan hakim','bersama'],10],
+     ['KY tidak menilai teknis yudisial/substansi putusan',['teknis yudisial','substansi putusan','independensi','putusan'],10]],
+    'Pasal 24B UUD 1945; UU No. 22 Tahun 2004 jo. UU No. 18 Tahun 2011 tentang Komisi Yudisial; Keputusan Bersama Ketua MA dan Ketua KY tentang KEPPH.'),
+  es('smp-es-5','Asas Kekuasaan Kehakiman dan Etika Hakim','Jelaskan asas independensi dan imparsialitas dalam kekuasaan kehakiman, kaitannya dengan kode etik dan pedoman perilaku hakim, serta upaya reformasi peradilan.',
+    'Kekuasaan kehakiman adalah kekuasaan yang merdeka untuk menyelenggarakan peradilan guna menegakkan hukum dan keadilan; segala bentuk campur tangan pihak luar dilarang. Independensi ini berpasangan dengan imparsialitas: hakim harus tidak memihak dan memperlakukan para pihak secara sama. Hakim wajib menggali, mengikuti, dan memahami nilai-nilai hukum dan rasa keadilan yang hidup dalam masyarakat. Prinsip tersebut dijabarkan dalam Kode Etik dan Pedoman Perilaku Hakim (KEPPH) yang memuat sepuluh prinsip, antara lain berperilaku adil, jujur, arif dan bijaksana, mandiri, berintegritas tinggi, bertanggung jawab, berdisiplin tinggi, rendah hati, dan profesional. Pelanggaran diawasi oleh MA dan Komisi Yudisial serta dapat diperiksa Majelis Kehormatan Hakim dengan sanksi. Reformasi peradilan dilakukan melalui sistem satu atap, transparansi dan akuntabilitas, serta pemanfaatan teknologi seperti e-court.',
+    [['Independensi: kekuasaan kehakiman merdeka, bebas dari campur tangan pihak luar',['merdeka','campur tangan','independen','bebas'],25],
+     ['Imparsialitas: hakim tidak memihak dan memperlakukan pihak secara sama',['tidak memihak','imparsial','adil','perlakuan yang sama'],20],
+     ['Hakim wajib menggali nilai hukum dan rasa keadilan masyarakat',['menggali','nilai-nilai hukum','nilai hukum','rasa keadilan'],10],
+     ['Prinsip KEPPH (adil, jujur, arif, mandiri, integritas, profesional, dst.)',['adil','jujur','arif','bijaksana','mandiri','integritas','profesional'],25],
+     ['Pengawasan etik dan sanksi (MA, KY, Majelis Kehormatan Hakim)',['komisi yudisial','majelis kehormatan','sanksi'],10],
+     ['Reformasi peradilan: satu atap, transparansi, akuntabilitas, e-court',['reformasi peradilan','transparansi','akuntabilitas','e-court','satu atap'],10]],
+    'Pasal 24 ayat (1) UUD 1945; Pasal 3, 4, dan 5 UU No. 48 Tahun 2009; KEPPH (Keputusan Bersama Ketua MA dan Ketua KY No. 047/KMA/SKB/IV/2009 dan 02/SKB/P.KY/IV/2009).')
+];
+
+function seed() {
+  S.questions.push(...clone(SAMPLE_MC));
+  S.essays.push(...clone(SAMPLE_ESSAY));
+  S.packages.push(
+    {id: 'smp-pkg-skd', name: 'Tryout SKD (contoh)', kind: 'SKD', duration: null, mode: 'random', spec: [{cat:'TWK',topic:'',n:30},{cat:'TIU',topic:'',n:35},{cat:'TKP',topic:'',n:45}], items: [], sample: true},
+    {id: 'smp-pkg-skb', name: 'Tryout SKB Analis Perkara Peradilan (contoh)', kind: 'SKB', duration: null, mode: 'random', spec: [{cat:'SKB',topic:'',n:30}], items: [], sample: true},
+    {id: 'smp-pkg-es', name: 'Esai Potensi Akademik (contoh)', kind: 'ESAI', duration: null, mode: 'random', spec: [{cat:'ESAI',topic:'',n:5}], items: [], sample: true}
+  );
+  S.seeded = true;
+}
+
+/* =====================================================================
+   4. NORMALISASI, VALIDASI & PARSER SOAL
+   ===================================================================== */
+
+/* Mengubah teks bobot ("A=1,B=5,..." atau "1,5,2,3,4") menjadi objek {A:1,...} */
+function parseWeights(str, options) {
+  const w = {}; str = String(str || '');
+  let m, re = /([A-Ea-e])\s*[=:]\s*([1-5])/g;
+  while ((m = re.exec(str))) w[m[1].toUpperCase()] = Number(m[2]);
+  if (!Object.keys(w).length && /^[\d\s,;|]+$/.test(str.trim()) && str.trim()) {
+    const nums = str.match(/\d/g) || [];
+    Object.keys(options || {}).forEach((L, i) => { if (nums[i]) w[L] = Number(nums[i]); });
+  }
+  return w;
+}
+
+/* Validasi + penyeragaman satu soal pilihan ganda. Mengembalikan {q, errs} */
+function normMC(r) {
+  const errs = [];
+  const cat = String(r.cat || '').toUpperCase().trim();
+  if (!CATS.includes(cat)) errs.push('Kategori harus SKB/TWK/TIU/TKP');
+  const text = String(r.text || '').trim();
+  if (!text) errs.push('Teks soal kosong');
+  const options = {};
+  LETTERS.forEach(L => { const v = String((r.options || {})[L] ?? '').trim(); if (v) options[L] = v; });
+  const nOpt = Object.keys(options).length;
+  if (nOpt < 2) errs.push('Minimal 2 opsi jawaban');
+  let key = String(r.key || '').toUpperCase().trim(), weights = null;
+  if (cat === 'TKP') {
+    weights = {};
+    Object.keys(options).forEach(L => { const w = Number((r.weights || {})[L]); if (w >= 1 && w <= 5) weights[L] = w; });
+    if (Object.keys(weights).length !== nOpt) errs.push('Bobot 1–5 wajib diisi untuk setiap opsi TKP');
+    key = '';
+  } else if (!options[key]) errs.push('Kunci jawaban tidak valid');
+  const diff = DIFFS.includes(String(r.difficulty || '').toLowerCase()) ? String(r.difficulty).toLowerCase() : 'sedang';
+  return {errs, q: {type: 'mc', cat, topic: String(r.topic || '').trim() || 'Umum', text, options, key, weights, explain: String(r.explain || '').trim(), difficulty: diff}};
+}
+
+/* Validasi soal esai. rubric: [{point, keywords:[..] | "a, b", weight}] */
+function normEssay(r) {
+  const errs = [];
+  const text = String(r.text || '').trim();
+  if (!text) errs.push('Teks pertanyaan kosong');
+  const rubric = (r.rubric || []).map(x => ({
+    point: String(x.point || '').trim(),
+    keywords: (Array.isArray(x.keywords) ? x.keywords : String(x.keywords || '').split(/[,;]/)).map(k => String(k).trim()).filter(Boolean),
+    weight: Number(x.weight) > 0 ? Number(x.weight) : 10
+  })).filter(x => x.point);
+  if (!rubric.length) errs.push('Rubrik minimal 1 poin penilaian');
+  return {errs, q: {type: 'essay', topic: String(r.topic || '').trim() || 'Umum', text, model: String(r.model || '').trim(), rubric, legal: String(r.legal || '').trim()}};
+}
+
+/* Parser teks massal – soal pilihan ganda.
+   Format:  1. Teks soal
+            A. opsi ... E. opsi
+            Kunci: C            (TKP: Bobot: A=1,B=3,C=5,D=2,E=4)
+            Pembahasan: ...
+            (opsional per soal: Kategori:, Topik:, Kesulitan:) */
+function parseMCText(raw, defs) {
+  const lines = String(raw || '').replace(/\r/g, '').split('\n');
+  const blocks = []; let cur = null;
+  for (const ln of lines) {
+    const m = ln.match(/^\s*(\d{1,4})\s*[\.\)]\s+(.*)$/);
+    const startNew = m && (!cur || (cur.sawKey && !cur.inExp) || Number(m[1]) === cur.num + 1);
+    if (startNew) { cur = {num: Number(m[1]), lines: [m[2]], sawKey: false, inExp: false}; blocks.push(cur); continue; }
+    if (!cur) continue;
+    if (/^\s*(kunci(?: jawaban)?|bobot)\s*[:=]/i.test(ln)) cur.sawKey = true;
+    if (/^\s*pembahasan\s*[:=]/i.test(ln)) cur.inExp = true;
+    cur.lines.push(ln);
+  }
+  return blocks.map(b => {
+    const r = {cat: defs.cat, topic: defs.topic, difficulty: defs.difficulty, options: {}, weights: {}, key: '', explain: ''};
+    let mode = 'q', optL = null, m; const qLines = [], exp = [];
+    for (const ln of b.lines) {
+      if ((m = ln.match(/^\s*kategori\s*:\s*(.+)$/i))) { r.cat = m[1].trim().toUpperCase(); continue; }
+      if ((m = ln.match(/^\s*topik\s*:\s*(.+)$/i))) { r.topic = m[1].trim(); continue; }
+      if ((m = ln.match(/^\s*(?:kesulitan|tingkat)\s*:\s*(.+)$/i))) { r.difficulty = m[1].trim().toLowerCase(); continue; }
+      if (mode !== 'exp' && (m = ln.match(/^\s*(?:kunci(?: jawaban)?|jawaban)\s*[:=]\s*\(?([A-Ea-e])\b/i))) { r.key = m[1].toUpperCase(); mode = 'after'; continue; }
+      if (mode !== 'exp' && (m = ln.match(/^\s*bobot\s*[:=]\s*(.+)$/i))) { r._w = m[1]; mode = 'after'; continue; }
+      if ((m = ln.match(/^\s*pembahasan\s*[:=]\s*(.*)$/i))) { mode = 'exp'; exp.push(m[1]); continue; }
+      if (mode === 'exp') { exp.push(ln); continue; }
+      if ((m = ln.match(/^\s*\(?([A-Ea-e])[\.\)]\s*(.*)$/))) { optL = m[1].toUpperCase(); r.options[optL] = m[2].trim(); mode = 'opt'; continue; }
+      if (mode === 'opt') { if (ln.trim()) r.options[optL] += ' ' + ln.trim(); continue; }
+      if (mode === 'q') qLines.push(ln);
+    }
+    r.text = qLines.join('\n').trim();
+    r.explain = exp.join('\n').trim();
+    if (r.cat === 'TKP') {
+      // bobot di akhir opsi: "teks opsi (3)" atau "[3]"
+      Object.keys(r.options).forEach(L => {
+        const mm = r.options[L].match(/^(.*?)\s*[\(\[]\s*([1-5])\s*(?:poin)?\s*[\)\]]\s*$/i);
+        if (mm) { r.options[L] = mm[1].trim(); r.weights[L] = Number(mm[2]); }
+      });
+      if (r._w) Object.assign(r.weights, parseWeights(r._w, r.options));
+    }
+    return r;
+  });
+}
+
+/* Parser teks massal – esai.
+   Format:  1. Pertanyaan
+            Topik: ...
+            Jawaban: (jawaban model, boleh beberapa baris)
+            Rubrik:
+            - Poin penilaian | kata kunci 1, kata kunci 2 | bobot
+            Dasar Hukum: ... */
+function parseEssayText(raw, defs) {
+  const lines = String(raw || '').replace(/\r/g, '').split('\n');
+  const blocks = []; let cur = null;
+  for (const ln of lines) {
+    const m = ln.match(/^\s*(\d{1,4})\s*[\.\)]\s+(.*)$/);
+    if (m && (!cur || Number(m[1]) === cur.num + 1)) { cur = {num: Number(m[1]), lines: [m[2]]}; blocks.push(cur); continue; }
+    if (cur) cur.lines.push(ln);
+  }
+  return blocks.map(b => {
+    const r = {topic: defs.topic, model: '', legal: '', rubric: []};
+    let mode = 'q', m; const q = [], model = [], legal = [];
+    for (let ln of b.lines) {
+      if ((m = ln.match(/^\s*topik\s*:\s*(.+)$/i))) { r.topic = m[1].trim(); mode = 'x'; continue; }
+      if ((m = ln.match(/^\s*(?:jawaban(?: model)?|kunci)\s*:\s*(.*)$/i))) { mode = 'model'; model.push(m[1]); continue; }
+      if ((m = ln.match(/^\s*rubrik\s*:\s*(.*)$/i))) { mode = 'rub'; if (!m[1].trim()) continue; ln = m[1]; }
+      if ((m = ln.match(/^\s*dasar(?: hukum)?\s*:\s*(.*)$/i))) { mode = 'legal'; legal.push(m[1]); continue; }
+      if (mode === 'q') q.push(ln);
+      else if (mode === 'model') model.push(ln);
+      else if (mode === 'legal') legal.push(ln);
+      else if (mode === 'rub' && ln.trim()) {
+        const t = ln.replace(/^\s*(?:[-*•]|\d+[\.\)])\s*/, '').split('|').map(s => s.trim());
+        r.rubric.push({point: t[0], keywords: (t[1] || '').split(/[,;]/).map(s => s.trim()).filter(Boolean), weight: Number(t[2]) || 10});
+      }
+    }
+    r.text = q.join('\n').trim(); r.model = model.join('\n').trim(); r.legal = legal.join('\n').trim();
+    return r;
+  });
+}
+
+/* Parser CSV (otomatis mendeteksi pemisah , atau ;  dan mendukung kutip & baris baru) */
+function parseCSV(txt) {
+  txt = String(txt || '').replace(/^﻿/, '');
+  const first = txt.split('\n')[0] || '';
+  const d = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : ',';
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < txt.length; i++) {
+    const c = txt[i];
+    if (q) { if (c === '"') { if (txt[i+1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === d) { row.push(f); f = ''; }
+    else if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; }
+    else if (c !== '\r') f += c;
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  const clean = rows.filter(r => r.some(x => String(x).trim() !== ''));
+  if (!clean.length) return [];
+  const head = clean[0].map(h => norm(h).replace(/ /g, '_'));
+  return clean.slice(1).map(r => { const o = {}; head.forEach((h, i) => o[h] = (r[i] ?? '').trim()); return o; });
+}
+const csvEsc = v => { v = String(v ?? ''); return /[",;\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+const pick = (o, ...ks) => { for (const k of ks) if (o[k] !== undefined && o[k] !== '') return o[k]; return ''; };
+
+function csvRowToMC(o) {
+  const options = {}; LETTERS.forEach(L => options[L] = pick(o, L.toLowerCase(), 'opsi_' + L.toLowerCase(), 'opsi' + L.toLowerCase()));
+  const r = {cat: pick(o, 'kategori', 'cat').toUpperCase(), topic: pick(o, 'topik', 'topic'), text: pick(o, 'soal', 'teks', 'teks_soal', 'pertanyaan'), options, key: pick(o, 'kunci', 'kunci_jawaban', 'jawaban').toUpperCase(), explain: pick(o, 'pembahasan'), difficulty: pick(o, 'kesulitan', 'tingkat').toLowerCase()};
+  r.weights = parseWeights(pick(o, 'bobot'), options);
+  return r;
+}
+function csvRowToEssay(o) {
+  const rubric = pick(o, 'rubrik').split('||').map(s => s.trim()).filter(Boolean).map(s => { const t = s.split('::'); return {point: (t[0] || '').trim(), keywords: (t[1] || '').split(/[,;]/), weight: Number(t[2]) || 10}; });
+  return {topic: pick(o, 'topik', 'topic'), text: pick(o, 'soal', 'teks', 'pertanyaan'), model: pick(o, 'jawaban_model', 'jawaban', 'model'), rubric, legal: pick(o, 'dasar_hukum', 'dasar')};
+}
+
+/* Deteksi duplikat berdasarkan teks soal yang dinormalisasi */
+function dupSet(kind) { return new Set((kind === 'essay' ? S.essays : S.questions).map(q => norm(q.text))); }
+
+/* Template contoh untuk diunduh */
+const TPL_CSV_MC = 'kategori,topik,soal,A,B,C,D,E,kunci,bobot,pembahasan,kesulitan\n' +
+  'SKB,Upaya Hukum,"Tenggang waktu kasasi adalah ...",7 hari,14 hari,30 hari,40 hari,90 hari,B,,"Pasal 46 ayat (1) UU MA",sedang\n' +
+  'TWK,UUD 1945,"Negara Indonesia adalah negara ...",kekuasaan,hukum,federal,agama,kepulauan,B,,"Pasal 1 ayat (3) UUD 1945",mudah\n' +
+  'TKP,Pelayanan Publik,"Pemohon mengeluh antrean lama. Sikap Anda ...",Mengabaikan,Meminta maaf dan menjelaskan alur,Menyuruh menunggu,Menyerahkan ke atasan,Mencatat keluhan,,A=1;B=5;C=2;D=3;E=4,"Bobot tertinggi untuk empati dan informasi jelas",sedang\n';
+const TPL_CSV_ES = 'topik,soal,jawaban_model,rubrik,dasar_hukum\n' +
+  'Peran Komisi Yudisial,"Jelaskan wewenang Komisi Yudisial.","KY mengusulkan hakim agung ke DPR dan menjaga perilaku hakim.","Mengusulkan hakim agung::hakim agung,dpr::50||Menjaga perilaku hakim::kehormatan,perilaku hakim::50","Pasal 24B UUD 1945"\n';
+const TPL_JSON = JSON.stringify({
+  questions: [
+    {cat: 'SKB', topic: 'Upaya Hukum', text: 'Tenggang waktu kasasi adalah ...', options: {A: '7 hari', B: '14 hari', C: '30 hari', D: '40 hari', E: '90 hari'}, key: 'B', explain: 'Pasal 46 ayat (1) UU MA', difficulty: 'sedang'},
+    {cat: 'TKP', topic: 'Pelayanan Publik', text: 'Pemohon mengeluh antrean lama. Sikap Anda ...', options: {A: 'Mengabaikan', B: 'Meminta maaf dan menjelaskan alur', C: 'Menyuruh menunggu', D: 'Menyerahkan ke atasan', E: 'Mencatat keluhan'}, weights: {A: 1, B: 5, C: 2, D: 3, E: 4}, explain: 'Bobot tertinggi untuk empati.'}
+  ],
+  essays: [
+    {topic: 'Peran Komisi Yudisial', text: 'Jelaskan wewenang Komisi Yudisial.', model: 'KY mengusulkan hakim agung ...', rubric: [{point: 'Mengusulkan hakim agung', keywords: ['hakim agung', 'dpr'], weight: 50}, {point: 'Menjaga perilaku hakim', keywords: ['kehormatan', 'perilaku hakim'], weight: 50}], legal: 'Pasal 24B UUD 1945'}
+  ]
+}, null, 2);
+const TPL_TEXT_MC = `1. Tenggang waktu pengajuan kasasi menurut UU Mahkamah Agung adalah ...
+A. 7 hari
+B. 14 hari
+C. 30 hari
+D. 40 hari
+E. 90 hari
+Kunci: B
+Pembahasan: Pasal 46 ayat (1) UU No. 14 Tahun 1985 jo. UU No. 3 Tahun 2009.
+
+2. Pemohon mengeluh karena antrean lama. Sikap Anda ...
+A. Mengabaikan keluhan (1)
+B. Meminta maaf dan menjelaskan alur layanan (5)
+C. Menyuruh menunggu saja (2)
+D. Menyerahkan ke atasan tanpa penjelasan (3)
+E. Mencatat keluhan sebagai masukan (4)
+Kategori: TKP
+Topik: Pelayanan Publik
+Pembahasan: Bobot tertinggi untuk empati dan informasi yang jelas.`;
+const TPL_TEXT_ES = `1. Jelaskan wewenang Komisi Yudisial dalam sistem peradilan.
+Topik: Peran Komisi Yudisial
+Jawaban: KY mengusulkan pengangkatan hakim agung kepada DPR serta menjaga kehormatan dan perilaku hakim.
+Rubrik:
+- Mengusulkan hakim agung | hakim agung, dpr | 50
+- Menjaga kehormatan dan perilaku hakim | kehormatan, perilaku hakim | 50
+Dasar Hukum: Pasal 24B UUD 1945`;
+
+/* =====================================================================
+   5. PEMBUATAN SESI UJIAN
+   ===================================================================== */
+const CAT_ORDER = {SKB: 0, TWK: 1, TIU: 2, TKP: 3, ESAI: 4};
+const itemCat = it => it.type === 'essay' ? 'ESAI' : it.cat;
+
+/* Salinan (snapshot) soal untuk sesi. Bila opsi diacak, huruf opsi disusun ulang
+   sehingga jawaban, kunci, dan pembahasan konsisten dengan tampilan. */
+function snapshot(q, shuffleOpts) {
+  if (q.type === 'essay') return {id: uid(), srcId: q.id, type: 'essay', topic: q.topic, text: q.text, model: q.model, rubric: clone(q.rubric), legal: q.legal};
+  const keys = Object.keys(q.options).sort();
+  const perm = shuffleOpts ? shuffle(keys) : keys;
+  const options = {}, weights = q.weights ? {} : null; let key = '';
+  perm.forEach((orig, i) => {
+    const L = LETTERS[i]; options[L] = q.options[orig];
+    if (weights) weights[L] = q.weights[orig];
+    if (orig === q.key) key = L;
+  });
+  return {id: uid(), srcId: q.id, type: 'mc', cat: q.cat, topic: q.topic, text: q.text, options, key, weights, explain: q.explain, difficulty: q.difficulty};
+}
+
+function resolvePackage(p) {
+  if (p.mode === 'manual') {
+    return p.items.map(id => S.questions.find(q => q.id === id) || S.essays.find(q => q.id === id)).filter(Boolean);
+  }
+  const out = [];
+  (p.spec || []).forEach(row => {
+    const pool = row.cat === 'ESAI' ? S.essays : S.questions.filter(q => q.cat === row.cat);
+    const f = pool.filter(q => !row.topic || q.topic === row.topic);
+    out.push(...shuffle(f).slice(0, Number(row.n) || 0));
+  });
+  return out;
+}
+
+async function startSession({title, kind, mode, pkgId = null, items, durationMin = 0}) {
+  if (!items.length) { toast('Tidak ada soal yang cocok. Tambahkan soal di Bank Soal.'); return; }
+  if (Sess.cur) {
+    const ok = await ask('<h3>Ada ujian yang belum selesai</h3><p>Memulai ujian baru akan menghapus ujian yang sedang berjalan. Lanjutkan?</p>', 'Mulai baru', 'Batal', true);
+    if (!ok) return;
+  }
+  let list = items.slice();
+  if (S.settings.shuffleQ) {                      // acak soal di dalam tiap kategori
+    const g = {}; list.forEach(q => (g[q.type === 'essay' ? 'ESAI' : q.cat] = g[q.type === 'essay' ? 'ESAI' : q.cat] || []).push(q));
+    list = Object.keys(g).sort((a, b) => CAT_ORDER[a] - CAT_ORDER[b]).flatMap(k => shuffle(g[k]));
+  } else list.sort((a, b) => CAT_ORDER[a.type === 'essay' ? 'ESAI' : a.cat] - CAT_ORDER[b.type === 'essay' ? 'ESAI' : b.cat]);
+  Sess.cur = {
+    id: uid(), title, kind, mode, pkgId, startedAt: Date.now(),
+    items: list.map(q => snapshot(q, S.settings.shuffleO)),
+    answers: {}, doubt: {}, cur: 0,
+    durationSec: Math.round(durationMin * 60), usedMs: 0
+  };
+  Sess.save(); UI.paused = false; UI.gridOpen = false;
+  go('exam'); startTimer();
+}
+
+function startPackage(id) {
+  const p = S.packages.find(x => x.id === id); if (!p) return;
+  const items = resolvePackage(p);
+  startSession({title: p.name, kind: p.kind, mode: 'tryout', pkgId: p.id, items, durationMin: p.duration || S.settings.dur[p.kind] || 60});
+}
+
+/* =====================================================================
+   6. PENILAIAN
+   ===================================================================== */
+function essayAuto(item, text) {
+  const t = ' ' + norm(text) + ' ';
+  const hits = item.rubric.map(r => {
+    const kws = (r.keywords || []).map(norm).filter(Boolean);
+    if (!kws.length || !text.trim()) return false;
+    const found = kws.filter(k => t.includes(k)).length;
+    return found >= Math.max(1, Math.ceil(kws.length * 0.5));
+  });
+  const tot = sum(item.rubric.map(r => r.weight));
+  const got = sum(item.rubric.map((r, i) => hits[i] ? r.weight : 0));
+  return {hits, score: tot ? Math.round(got / tot * 100) : 0, words: wordCount(text)};
+}
+function essaySelfScore(item, checked) {
+  const tot = sum(item.rubric.map(r => r.weight));
+  return tot ? Math.round(sum(item.rubric.map((r, i) => checked[i] ? r.weight : 0)) / tot * 100) : 0;
+}
+
+/* Hitung hasil sesi: skor per kategori, total SKD, status lulus, status tiap soal */
+function computeResult(s) {
+  const st = S.settings, g = {}, items = {};
+  s.items.forEach(it => {
+    if (it.type !== 'mc') return;
+    const ans = s.answers[it.id]; let pts = 0, max, status;
+    if (it.cat === 'TKP') {
+      max = 5; pts = ans ? (it.weights[ans] || 0) : 0;
+      status = !ans ? 'kosong' : pts >= 4 ? 'benar' : 'salah';
+    } else if (it.cat === 'SKB') {
+      max = st.skb.benar;
+      status = !ans ? 'kosong' : ans === it.key ? 'benar' : 'salah';
+      pts = status === 'benar' ? st.skb.benar : status === 'salah' ? st.skb.salah : st.skb.kosong;
+    } else {
+      max = st.skdPoint;
+      status = !ans ? 'kosong' : ans === it.key ? 'benar' : 'salah';
+      pts = status === 'benar' ? st.skdPoint : 0;
+    }
+    items[it.id] = {status, pts, max};
+    const o = g[it.cat] = g[it.cat] || {score: 0, max: 0, benar: 0, salah: 0, kosong: 0, n: 0};
+    o.score += pts; o.max += max; o[status]++; o.n++;
+  });
+  CATS.forEach(c => { if (g[c]) { g[c].pass = c === 'SKB' ? (st.skb.pass || 0) : st.pass[c]; g[c].ok = g[c].pass ? g[c].score >= g[c].pass : null; } });
+  const skdCats = ['TWK', 'TIU', 'TKP'].filter(c => g[c]);
+  let skd = null;
+  if (skdCats.length) skd = {score: sum(skdCats.map(c => g[c].score)), max: sum(skdCats.map(c => g[c].max)), pass: sum(skdCats.map(c => g[c].pass)), ok: skdCats.every(c => g[c].ok)};
+  let lulus = null;
+  if (skd) lulus = skd.ok; else if (g.SKB && g.SKB.ok !== null) lulus = g.SKB.ok;
+  const essay = {};
+  s.items.forEach(it => { if (it.type === 'essay') essay[it.id] = {auto: essayAuto(it, s.answers[it.id] || ''), self: null}; });
+  return {groups: g, skd, lulus, items, essay};
+}
+
+const essayFinal = (att, id) => { const e = att.essay[id]; return e ? (e.self ? e.self.score : e.auto.score) : 0; };
+const essayAvg = att => { const ids = Object.keys(att.essay || {}); return ids.length ? Math.round(sum(ids.map(id => essayFinal(att, id))) / ids.length) : null; };
+
+/* Persentase keseluruhan satu percobaan (untuk menentukan "skor terbaik") */
+function attPct(a) {
+  const mx = sum(Object.values(a.groups).map(x => x.max)), sc = sum(Object.values(a.groups).map(x => x.score));
+  if (mx) return Math.max(0, sc / mx * 100);
+  const av = essayAvg(a); return av === null ? 0 : av;
+}
+function headline(a) {
+  const p = [];
+  if (a.skd) p.push('SKD ' + a.skd.score);
+  if (a.groups.SKB) p.push('SKB ' + a.groups.SKB.score);
+  const av = essayAvg(a); if (av !== null) p.push('Esai ' + av);
+  return p.join(' · ') || '–';
+}
+
+/* Simpan sesi menjadi percobaan, perbarui daftar soal salah */
+function finalizeSession(s) {
+  const r = computeResult(s);
+  const att = {
+    id: s.id, at: Date.now(), startedAt: s.startedAt, title: s.title, kind: s.kind, mode: s.mode, pkgId: s.pkgId,
+    usedSec: Math.round(s.usedMs / 1000), durationSec: s.durationSec,
+    items: s.items, answers: s.answers, doubt: s.doubt,
+    groups: r.groups, skd: r.skd, lulus: r.lulus, itemRes: r.items, essay: r.essay
+  };
+  S.attempts.push(att);
+  s.items.forEach(it => {
+    if (it.type !== 'mc' || !it.srcId) return;
+    const ir = r.items[it.id];
+    if (ir.status === 'salah') { const w = S.wrong[it.srcId] || {n: 0}; S.wrong[it.srcId] = {n: w.n + 1, at: Date.now()}; }
+    else if (ir.status === 'benar') delete S.wrong[it.srcId];
+  });
+  Store.schedule();
+  return att;
+}
+
+/* =====================================================================
+   7. STATISTIK PROGRES
+   ===================================================================== */
+function computeStats() {
+  const A = S.attempts, acc = {}, topics = {}, missed = {};
+  let nQ = 0;
+  A.forEach(a => a.items.forEach(it => {
+    if (it.type === 'mc') {
+      const ir = a.itemRes[it.id]; if (!ir) return;
+      nQ++;
+      const v = it.cat === 'TKP' ? ir.pts / ir.max : (ir.status === 'benar' ? 1 : 0);
+      (acc[it.cat] = acc[it.cat] || {s: 0, n: 0}).s += v; acc[it.cat].n++;
+      const tk = it.cat + '|' + it.topic; (topics[tk] = topics[tk] || {cat: it.cat, topic: it.topic, s: 0, n: 0}).s += v; topics[tk].n++;
+    } else if (a.essay[it.id]) {
+      nQ++;
+      const e = a.essay[it.id], checked = e.self ? e.self.checked : e.auto.hits;
+      const m = missed[it.topic] = missed[it.topic] || {topic: it.topic, n: 0, pts: {}};
+      m.n++;
+      it.rubric.forEach((r, i) => { if (!checked[i]) m.pts[r.point] = (m.pts[r.point] || 0) + 1; });
+    }
+  }));
+  const tryouts = A.filter(a => a.mode === 'tryout');
+  const days = new Set(A.map(a => dayKey(a.at)));
+  let streak = 0, d = new Date();
+  if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
+  while (days.has(dayKey(d))) { streak++; d.setDate(d.getDate() - 1); }
+  const avg = tryouts.length ? Math.round(sum(tryouts.map(attPct)) / tryouts.length) : null;
+  return {nQ, acc, topics: Object.values(topics), missed: Object.values(missed), tryouts: tryouts.length, attempts: A.length, avg, streak};
+}
+
+/* =====================================================================
+   8. STATE UI, NAVIGASI & PEMBANTU TAMPILAN
+   ===================================================================== */
+const ESSAY_TOPICS = ['Kedudukan dan Fungsi Mahkamah Agung','Tugas dan Wewenang Mahkamah Agung','Struktur Empat Lingkungan Peradilan','Perbedaan MA dan Mahkamah Konstitusi','Peran Komisi Yudisial','Asas Kekuasaan Kehakiman','Hukum Acara','Etika dan Kode Etik Hakim','Reformasi Peradilan'];
+const CAT_NAME = {SKB: 'SKB Analis Perkara Peradilan', TWK: 'Tes Wawasan Kebangsaan', TIU: 'Tes Intelegensia Umum', TKP: 'Tes Karakteristik Pribadi', ESAI: 'Esai Potensi Akademik'};
+const NAV = [['home','Beranda','🏠'],['packages','Paket','📦'],['practice','Latihan','✏️'],['bank','Bank Soal','📚'],['progress','Progres','📈'],['settings','Pengaturan','⚙️']];
+
+const UI = {
+  view: 'home', params: {}, paused: false, gridOpen: false, tok: 0, charts: [],
+  bankTab: 'mc', bankQ: '', bankCat: '', bankTopic: '', bankLimit: 50,
+  lat: {cat: 'TWK', topic: '', n: 10, diff: '', timer: 0},
+  pk: null, qd: null, ed: null,
+  imp: {tab: 'text', target: 'mc', cat: 'SKB', topic: '', diff: 'sedang', text: '', items: null}
+};
+const Views = {};
+const V = {};  // fungsi pembantu per tampilan
+
+function go(view, params = {}) { UI.view = view; UI.params = params; render(); window.scrollTo(0, 0); }
+function keepScroll(fn) { const y = window.scrollY; fn(); window.scrollTo(0, y); }
+
+function render() {
+  const exam = UI.view === 'exam';
+  $('#topbar').classList.toggle('hide', exam);
+  const base = ({pkgform: 'packages', qform: 'bank', eform: 'bank', import: 'bank', result: 'progress', review: 'progress'})[UI.view] || UI.view;
+  $('#nav').innerHTML = NAV.map(([k, l, i]) => `<button data-act="nav" data-v="${k}" class="${base === k ? 'on' : ''}"><span class="ic">${i}</span>${l}</button>`).join('');
+  UI.charts.forEach(c => { try { c.destroy(); } catch (e) {} }); UI.charts = [];
+  $('#app').innerHTML = (Views[UI.view] || Views.home)();
+  if (exam) renderTimer();
+  if (UI.view === 'progress') setTimeout(drawCharts, 0);
+}
+
+const topicsFor = cat => [...new Set((cat === 'ESAI' ? S.essays : S.questions.filter(q => !cat || q.cat === cat)).map(q => q.topic))].sort();
+const allTopics = () => [...new Set([...S.questions.map(q => q.topic), ...S.essays.map(q => q.topic), ...ESSAY_TOPICS])].sort();
+const topicList = () => `<datalist id="topics">${allTopics().map(t => `<option value="${esc(t)}">`).join('')}</datalist>`;
+const catBadge = c => `<span class="badge${c === 'ESAI' ? ' warn' : ''}">${esc(c)}</span>`;
+const sampleBadge = x => x.sample ? ' <span class="badge gray">contoh</span>' : '';
+const pkgCount = p => p.mode === 'manual' ? p.items.length : sum((p.spec || []).map(r => Number(r.n) || 0));
+const pkgDur = p => p.duration || S.settings.dur[p.kind] || 60;
+const kindLabel = k => ({SKB: 'SKB', SKD: 'SKD', ESAI: 'Esai', CAMPURAN: 'Campuran', LATIHAN: 'Latihan'})[k] || k;
+const answered = s => s.items.filter(it => { const a = s.answers[it.id]; return it.type === 'essay' ? (a || '').trim() : a; }).length;
+const emptyState = (t, btn = '') => `<div class="card" style="text-align:center"><p class="mut">${t}</p>${btn}</div>`;
+
+/* =====================================================================
+   9. BERANDA
+   ===================================================================== */
+Views.home = () => {
+  const st = computeStats(), s = Sess.cur;
+  const hasSample = S.questions.some(q => q.sample) || S.essays.some(q => q.sample) || S.packages.some(p => p.sample);
+  const wrongN = Object.keys(S.wrong).filter(id => S.questions.some(q => q.id === id)).length;
+  const weak = st.topics.filter(t => t.n >= 2).sort((a, b) => a.s / a.n - b.s / b.n)[0];
+  return `
+  <h1>Selamat berlatih 👋</h1>
+  ${s ? `<div class="banner info"><div class="row sb"><div><b>Ujian belum selesai:</b> ${esc(s.title)}<br><small>Terjawab ${answered(s)}/${s.items.length} soal${s.durationSec ? ' · sisa waktu ' + fmtTime(s.durationSec - s.usedMs / 1000) : ''}</small></div>
+    <div class="row"><button class="btn pri" data-act="resume">Lanjutkan</button><button class="btn danger" data-act="abandon">Batalkan</button></div></div></div>` : ''}
+  ${hasSample ? `<div class="banner"><b>Data contoh aktif.</b> Soal dan paket berlabel <span class="badge gray">contoh</span> hanya untuk mencoba aplikasi (jumlahnya sedikit). Tambahkan soal asli di <a href="#" data-act="nav" data-v="bank">Bank Soal</a>, lalu hapus data contoh kapan saja.
+    <div style="margin-top:8px"><button class="btn sm danger" data-act="del-sample">Hapus semua data contoh</button></div></div>` : ''}
+  <div class="stats">
+    <div class="stat"><b>${st.nQ}</b><span>Soal dikerjakan</span></div>
+    <div class="stat"><b>${st.avg === null ? '–' : st.avg + '%'}</b><span>Rata-rata skor tryout</span></div>
+    <div class="stat"><b>${st.streak} 🔥</b><span>Streak hari latihan</span></div>
+    <div class="stat"><b>${st.tryouts}</b><span>Tryout selesai</span></div>
+  </div>
+  <div class="card"><h2>Mulai cepat</h2>
+    <div class="row">${S.packages.slice(0, 6).map(p => `<button class="btn pri" data-act="start-pkg" data-id="${p.id}">▶ ${esc(trunc(p.name, 34))}</button>`).join('') || '<span class="mut">Belum ada paket. Buat di menu Paket.</span>'}</div>
+  </div>
+  <div class="cards">
+    <div class="card"><h3>Soal salah untuk diulang</h3><p class="mut">${wrongN ? `Ada <b>${wrongN}</b> soal yang pernah salah.` : 'Belum ada soal salah. Selesaikan latihan dulu.'}</p>
+      <button class="btn" data-act="remedial" data-w="wrong" ${wrongN ? '' : 'disabled'}>Latihan remedial</button></div>
+    <div class="card"><h3>Topik terlemah</h3><p>${weak ? `<b>${esc(weak.topic)}</b> (${esc(weak.cat)}) — akurasi ${Math.round(weak.s / weak.n * 100)}%` : '<span class="mut">Belum cukup data.</span>'}</p>
+      <button class="btn" data-act="nav" data-v="progress">Lihat progres</button></div>
+  </div>`;
+};
+
+/* =====================================================================
+   10. PAKET TRYOUT
+   ===================================================================== */
+Views.packages = () => `
+  <div class="row sb"><h1>Paket Tryout</h1><button class="btn pri" data-act="new-pkg">+ Buat paket</button></div>
+  ${S.packages.length ? `<div class="cards">${S.packages.map(p => {
+    const at = S.attempts.filter(a => a.pkgId === p.id);
+    const best = at.length ? at.reduce((b, a) => attPct(a) > attPct(b) ? a : b) : null;
+    return `<div class="card"><div class="row sb"><h3>${esc(p.name)}</h3>${catBadge(kindLabel(p.kind))}</div>
+      <p class="mut">${pkgCount(p)} soal · ${pkgDur(p)} menit · ${p.mode === 'random' ? 'soal diacak dari bank' : 'soal dipilih manual'}${sampleBadge(p)}</p>
+      <p>${at.length ? `<span class="badge ok">Sudah dikerjakan</span> ${at.length}× · skor terbaik <b>${esc(headline(best))}</b>` : '<span class="badge gray">Belum pernah</span>'}</p>
+      <div class="row"><button class="btn pri" data-act="start-pkg" data-id="${p.id}">Mulai</button>
+      <button class="btn sm" data-act="edit-pkg" data-id="${p.id}">Edit</button><button class="btn sm" data-act="dup-pkg" data-id="${p.id}">Duplikat</button><button class="btn sm danger" data-act="del-pkg" data-id="${p.id}">Hapus</button></div></div>`;
+  }).join('')}</div>` : emptyState('Belum ada paket.', '<button class="btn pri" data-act="new-pkg">+ Buat paket</button>')}`;
+
+function kindSpec(kind) {
+  const c = S.settings.skdCount;
+  return ({SKD: [{cat: 'TWK', topic: '', n: c.TWK}, {cat: 'TIU', topic: '', n: c.TIU}, {cat: 'TKP', topic: '', n: c.TKP}],
+    SKB: [{cat: 'SKB', topic: '', n: 30}], ESAI: [{cat: 'ESAI', topic: '', n: 5}],
+    CAMPURAN: [{cat: 'SKB', topic: '', n: 20}, {cat: 'ESAI', topic: '', n: 2}]})[kind];
+}
+Views.pkgform = () => {
+  const p = UI.pk;
+  const pool = () => {
+    const mcCats = {SKB: ['SKB'], SKD: ['TWK', 'TIU', 'TKP'], CAMPURAN: CATS}[p.kind] || [];
+    const q = norm(p.q);
+    return [...S.questions.filter(x => mcCats.includes(x.cat)), ...(p.kind === 'ESAI' || p.kind === 'CAMPURAN' ? S.essays : [])].filter(x => !q || norm(x.text + ' ' + x.topic).includes(q)).slice(0, 300);
+  };
+  return `
+  <h1>${p.id ? 'Edit' : 'Buat'} paket</h1>
+  <div class="card">
+    <label>Nama paket</label><input type="text" data-bind="pk.name" value="${esc(p.name)}" placeholder="mis. Tryout SKD 1">
+    <div class="grid2">
+      <div><label>Jenis</label><select data-bind="pk.kind" data-rerender="kind">${opts([['SKB','SKB (pilihan ganda)'],['SKD','SKD (TWK/TIU/TKP)'],['ESAI','Esai'],['CAMPURAN','Campuran']], p.kind)}</select></div>
+      <div><label>Durasi (menit) — kosongkan untuk ikut Pengaturan (${S.settings.dur[p.kind]})</label><input type="number" min="1" data-bind="pk.duration" value="${esc(p.duration)}"></div>
+    </div>
+    <label>Cara memilih soal</label>
+    <select data-bind="pk.mode" data-rerender="1">${opts([['random','Acak otomatis dari bank soal (diacak ulang tiap percobaan)'],['manual','Pilih soal manual']], p.mode)}</select>
+  </div>
+  ${p.mode === 'random' ? `<div class="card"><h3>Komposisi soal</h3>
+    <p class="hint">Jika bank soal kurang dari jumlah yang diminta, semua soal yang ada dipakai.</p>
+    ${p.spec.map((r, i) => `<div class="row" style="margin-bottom:8px">
+      <select style="width:auto" data-bind="pk.spec.${i}.cat" data-rerender="1">${opts([...CATS, 'ESAI'], r.cat)}</select>
+      <select style="flex:1;min-width:150px" data-bind="pk.spec.${i}.topic"><option value="">Semua topik</option>${opts(topicsFor(r.cat), r.topic)}</select>
+      <input type="number" min="0" style="width:80px" data-bind="pk.spec.${i}.n" value="${esc(r.n)}"> <span class="mut">soal</span>
+      <button class="btn sm danger" data-act="pk-del-row" data-i="${i}">✕</button></div>`).join('')}
+    <button class="btn sm" data-act="pk-add-row">+ Tambah baris</button></div>`
+  : `<div class="card"><div class="row sb"><h3>Pilih soal (<span id="sel-count">${p.items.length}</span> dipilih)</h3></div>
+    <input type="search" placeholder="Cari soal/topik… lalu tekan Enter" data-bind="pk.q" data-rerender="1" value="${esc(p.q)}">
+    <div style="margin-top:8px;max-height:420px;overflow:auto">${pool().map(x => `<label class="chk" style="font-weight:400"><input type="checkbox" data-sel="${x.id}" ${p.items.includes(x.id) ? 'checked' : ''}>
+      <span>${catBadge(x.type === 'essay' ? 'ESAI' : x.cat)} <small>${esc(x.topic)}</small><br>${esc(trunc(x.text, 130))}</span></label>`).join('') || '<p class="mut">Tidak ada soal yang cocok.</p>'}</div></div>`}
+  <div class="row"><button class="btn pri" data-act="save-pkg">Simpan paket</button><button class="btn" data-act="nav" data-v="packages">Batal</button></div>`;
+};
+
+/* =====================================================================
+   11. LATIHAN PER SUBTES / TOPIK & REMEDIAL
+   ===================================================================== */
+Views.practice = () => {
+  const L = UI.lat;
+  const pool = (L.cat === 'ESAI' ? S.essays : S.questions.filter(q => q.cat === L.cat)).filter(q => (!L.topic || q.topic === L.topic) && (!L.diff || L.cat === 'ESAI' || q.difficulty === L.diff));
+  const wrongN = Object.keys(S.wrong).filter(id => S.questions.some(q => q.id === id)).length;
+  const flagN = S.flagged.filter(id => S.questions.some(q => q.id === id)).length;
+  return `
+  <h1>Latihan per subtes / topik</h1>
+  <div class="card">
+    <div class="grid2">
+      <div><label>Jenis soal</label><select data-bind="lat.cat" data-rerender="reset">${opts([['TWK','TWK'],['TIU','TIU'],['TKP','TKP'],['SKB','SKB (Analis Perkara Peradilan)'],['ESAI','Esai']], L.cat)}</select></div>
+      <div><label>Topik</label><select data-bind="lat.topic" data-rerender="1"><option value="">Semua topik</option>${opts(topicsFor(L.cat), L.topic)}</select></div>
+      <div><label>Jumlah soal (tersedia ${pool.length})</label><input type="number" min="1" data-bind="lat.n" value="${esc(L.n)}"></div>
+      ${L.cat === 'ESAI' ? '' : `<div><label>Tingkat kesulitan</label><select data-bind="lat.diff" data-rerender="1"><option value="">Semua</option>${opts(DIFFS, L.diff)}</select></div>`}
+      <div><label>Timer (menit, 0 = tanpa timer)</label><input type="number" min="0" data-bind="lat.timer" value="${esc(L.timer)}"></div>
+    </div>
+    <button class="btn pri" style="margin-top:12px" data-act="start-practice" ${pool.length ? '' : 'disabled'}>Mulai latihan</button>
+    ${pool.length ? '' : '<p class="hint">Belum ada soal pada pilihan ini.</p>'}
+  </div>
+  <div class="cards">
+    <div class="card"><h3>Remedial: soal yang pernah salah</h3><p class="mut">${wrongN} soal. Soal keluar dari daftar setelah dijawab benar.</p><button class="btn" data-act="remedial" data-w="wrong" ${wrongN ? '' : 'disabled'}>Latih ulang</button></div>
+    <div class="card"><h3>Soal yang ditandai</h3><p class="mut">${flagN} soal ditandai dari halaman pembahasan.</p><button class="btn" data-act="remedial" data-w="flag" ${flagN ? '' : 'disabled'}>Latih soal ditandai</button></div>
+  </div>`;
+};
+function startPractice() {
+  const L = UI.lat;
+  const pool = (L.cat === 'ESAI' ? S.essays : S.questions.filter(q => q.cat === L.cat)).filter(q => (!L.topic || q.topic === L.topic) && (!L.diff || L.cat === 'ESAI' || q.difficulty === L.diff));
+  startSession({title: `Latihan ${L.cat}${L.topic ? ' – ' + L.topic : ''}`, kind: 'LATIHAN', mode: 'latihan', items: shuffle(pool).slice(0, Math.max(1, Number(L.n) || 10)), durationMin: Number(L.timer) || 0});
+}
+function startRemedial(w) {
+  const ids = w === 'wrong' ? Object.keys(S.wrong) : S.flagged;
+  const items = ids.map(id => S.questions.find(q => q.id === id)).filter(Boolean);
+  startSession({title: w === 'wrong' ? 'Remedial – soal salah' : 'Latihan soal ditandai', kind: 'LATIHAN', mode: 'remedial', items, durationMin: 0});
+}
+
+/* =====================================================================
+   12. BANK SOAL (daftar, form manual, impor)
+   ===================================================================== */
+V.bankList = () => {
+  const q = norm(UI.bankQ);
+  let list;
+  if (UI.bankTab === 'mc') list = S.questions.filter(x => (!UI.bankCat || x.cat === UI.bankCat) && (!UI.bankTopic || x.topic === UI.bankTopic) && (!q || norm(x.text + ' ' + x.topic).includes(q)));
+  else list = S.essays.filter(x => (!UI.bankTopic || x.topic === UI.bankTopic) && (!q || norm(x.text + ' ' + x.topic).includes(q)));
+  const shown = list.slice(0, UI.bankLimit);
+  if (!list.length) return '<p class="mut">Tidak ada soal yang cocok.</p>';
+  return `<p class="hint">${list.length} soal ditemukan.</p><div class="tw"><table><thead><tr><th>Kategori/Topik</th><th>Soal</th><th></th></tr></thead><tbody>${shown.map(x => `<tr>
+    <td>${catBadge(x.type === 'essay' ? 'ESAI' : x.cat)}${sampleBadge(x)}<br><small>${esc(x.topic)}</small></td>
+    <td>${esc(trunc(x.text, 150))}<br><small class="mut">${x.type === 'essay' ? x.rubric.length + ' poin rubrik' : (x.cat === 'TKP' ? 'TKP bobot 1–5' : 'Kunci: ' + x.key) + ' · ' + x.difficulty}</small></td>
+    <td style="white-space:nowrap"><button class="btn sm" data-act="edit-q" data-id="${x.id}">Edit</button> <button class="btn sm danger" data-act="del-q" data-id="${x.id}">Hapus</button></td></tr>`).join('')}</tbody></table></div>
+    ${list.length > shown.length ? `<button class="btn" style="margin-top:10px" data-act="more">Tampilkan lebih banyak</button>` : ''}`;
+};
+Views.bank = () => `
+  <div class="row sb"><h1>Bank Soal</h1><div class="row">
+    <button class="btn pri" data-act="new-q">+ Soal pilihan ganda</button><button class="btn pri" data-act="new-es">+ Soal esai</button><button class="btn" data-act="open-import">Tempel / Impor</button></div></div>
+  <div class="tabs"><button class="${UI.bankTab === 'mc' ? 'on' : ''}" data-act="bank-tab" data-t="mc">Pilihan ganda (${S.questions.length})</button><button class="${UI.bankTab === 'es' ? 'on' : ''}" data-act="bank-tab" data-t="es">Esai (${S.essays.length})</button></div>
+  <div class="card"><div class="grid3">
+    <div><label>Cari</label><input type="search" id="bank-q" placeholder="Cari teks soal / topik…" value="${esc(UI.bankQ)}"></div>
+    ${UI.bankTab === 'mc' ? `<div><label>Kategori</label><select id="bank-cat"><option value="">Semua</option>${opts(CATS, UI.bankCat)}</select></div>` : '<div></div>'}
+    <div><label>Topik</label><select id="bank-topic"><option value="">Semua</option>${opts(topicsFor(UI.bankTab === 'mc' ? UI.bankCat : 'ESAI'), UI.bankTopic)}</select></div>
+  </div><div id="bank-list" style="margin-top:12px">${V.bankList()}</div></div>`;
+
+function newQd(cat = 'SKB') { return {id: null, sample: false, cat, topic: '', text: '', options: {A: '', B: '', C: '', D: '', E: ''}, key: 'A', weights: {A: 1, B: 2, C: 3, D: 4, E: 5}, explain: '', difficulty: 'sedang'}; }
+Views.qform = () => {
+  const q = UI.qd, tkpMode = q.cat === 'TKP';
+  return `${topicList()}<h1>${q.id ? 'Edit' : 'Tambah'} soal pilihan ganda</h1><div class="card">
+    <div class="grid3"><div><label>Kategori</label><select data-bind="qd.cat" data-rerender="1">${opts(CATS, q.cat)}</select></div>
+    <div><label>Topik</label><input type="text" list="topics" data-bind="qd.topic" value="${esc(q.topic)}"></div>
+    <div><label>Kesulitan</label><select data-bind="qd.difficulty">${opts(DIFFS, q.difficulty)}</select></div></div>
+    <label>Teks soal</label><textarea data-bind="qd.text">${esc(q.text)}</textarea>
+    <label>Opsi jawaban ${tkpMode ? '(isi bobot 1–5 di kotak kecil)' : '(pilih kunci dengan tombol bulat)'}</label>
+    ${LETTERS.map(L => `<div class="opt-row"><b>${L}</b><input type="text" data-bind="qd.options.${L}" value="${esc(q.options[L])}">
+      ${tkpMode ? `<input type="number" min="1" max="5" title="Bobot" data-bind="qd.weights.${L}" value="${esc(q.weights[L])}">` : `<input type="radio" name="key" style="width:20px;height:20px" data-bind="qd.key" value="${L}" ${q.key === L ? 'checked' : ''}>`}</div>`).join('')}
+    <label>Pembahasan (boleh mencantumkan dasar hukum)</label><textarea data-bind="qd.explain">${esc(q.explain)}</textarea>
+    <div class="row" style="margin-top:12px"><button class="btn pri" data-act="save-q">Simpan</button><button class="btn" data-act="nav" data-v="bank">Batal</button></div></div>`;
+};
+function newEd() { return {id: null, topic: '', text: '', model: '', legal: '', rubric: [{point: '', kw: '', weight: 20}, {point: '', kw: '', weight: 20}]}; }
+Views.eform = () => {
+  const e = UI.ed;
+  return `${topicList()}<h1>${e.id ? 'Edit' : 'Tambah'} soal esai</h1><div class="card">
+    <label>Topik</label><input type="text" list="topics" data-bind="ed.topic" value="${esc(e.topic)}">
+    <label>Teks pertanyaan</label><textarea data-bind="ed.text">${esc(e.text)}</textarea>
+    <label>Jawaban model</label><textarea style="min-height:140px" data-bind="ed.model">${esc(e.model)}</textarea>
+    <label>Rubrik penilaian</label><p class="hint">Tiap poin: uraian, kata kunci (pisahkan koma), dan bobot. Poin dianggap tercakup bila minimal separuh kata kuncinya muncul di jawaban.</p>
+    ${e.rubric.map((r, i) => `<div class="row" style="margin-bottom:8px;align-items:flex-start">
+      <input type="text" style="flex:2;min-width:180px" placeholder="Poin penilaian" data-bind="ed.rubric.${i}.point" value="${esc(r.point)}">
+      <input type="text" style="flex:2;min-width:160px" placeholder="kata kunci 1, kata kunci 2" data-bind="ed.rubric.${i}.kw" value="${esc(r.kw)}">
+      <input type="number" min="1" style="width:80px" title="Bobot" data-bind="ed.rubric.${i}.weight" value="${esc(r.weight)}">
+      <button class="btn sm danger" data-act="rub-del" data-i="${i}">✕</button></div>`).join('')}
+    <button class="btn sm" data-act="rub-add">+ Tambah poin</button>
+    <label>Dasar hukum</label><textarea data-bind="ed.legal">${esc(e.legal)}</textarea>
+    <div class="row" style="margin-top:12px"><button class="btn pri" data-act="save-es">Simpan</button><button class="btn" data-act="nav" data-v="bank">Batal</button></div></div>`;
+};
+
+/* ---------- Impor ---------- */
+function prepImport(list) {          // list: [{kind, raw}] -> tambahkan hasil validasi & deteksi duplikat
+  const seen = {mc: dupSet('mc'), essay: dupSet('essay')};
+  UI.imp.items = list.map(x => {
+    const n = x.kind === 'essay' ? normEssay(x.raw) : normMC(x.raw);
+    const key = norm(n.q.text); let dup = false;
+    if (key) { dup = seen[x.kind].has(key); seen[x.kind].add(key); }
+    return {kind: x.kind, q: n.q, errs: n.errs, dup, sel: !n.errs.length && !dup};
+  });
+}
+Views.import = () => {
+  const I = UI.imp;
+  const preview = I.items ? `<div class="card"><h3>Pratinjau (${I.items.length} soal)</h3>
+    <p class="hint">Soal bertanda duplikat tidak dipilih otomatis. Soal dengan galat tidak bisa disimpan.</p>
+    <div class="tw"><table><thead><tr><th></th><th>Soal</th><th>Status</th></tr></thead><tbody>${I.items.map((x, i) => `<tr>
+      <td><input type="checkbox" data-imp="${i}" ${x.sel ? 'checked' : ''} ${x.errs.length ? 'disabled' : ''}></td>
+      <td>${catBadge(x.kind === 'essay' ? 'ESAI' : x.q.cat)} <small>${esc(x.q.topic)}</small><br>${esc(trunc(x.q.text, 140))}</td>
+      <td>${x.errs.length ? `<span class="badge bad">Galat</span><br><small>${esc(x.errs.join('; '))}</small>` : x.dup ? '<span class="badge warn">Duplikat</span>' : '<span class="badge ok">OK</span>'}</td></tr>`).join('')}</tbody></table></div>
+    <div class="row" style="margin-top:12px"><button class="btn pri" data-act="imp-save">Simpan soal terpilih</button><button class="btn" data-act="imp-clear">Bersihkan</button></div></div>` : '';
+  const fmt = I.target === 'mc'
+    ? `<p class="hint">Format per soal: nomor + teks, opsi A–E, <code>Kunci: X</code>, lalu <code>Pembahasan:</code>. Untuk TKP gunakan <code>Bobot: A=1,B=5,C=2,D=3,E=4</code> atau tulis bobot di ujung opsi, mis. <code>(5)</code>. Opsional: <code>Kategori:</code>, <code>Topik:</code>, <code>Kesulitan:</code>.</p>`
+    : `<p class="hint">Format per soal: nomor + pertanyaan, <code>Topik:</code>, <code>Jawaban:</code> (model), <code>Rubrik:</code> diikuti baris <code>- poin | kata kunci, kata kunci | bobot</code>, lalu <code>Dasar Hukum:</code>.</p>`;
+  return `${topicList()}<div class="row sb"><h1>Tambah soal massal</h1><button class="btn" data-act="nav" data-v="bank">← Bank soal</button></div>
+  <div class="tabs">${[['text', 'Tempel teks'], ['file', 'Impor file (CSV / JSON / Word)'], ['tpl', 'Template']].map(([k, l]) => `<button class="${I.tab === k ? 'on' : ''}" data-act="imp-tab" data-t="${k}">${l}</button>`).join('')}</div>
+  ${I.tab === 'tpl' ? `<div class="card"><h3>Unduh template contoh</h3><div class="row">
+      <button class="btn" data-act="tpl" data-t="csv-mc">CSV pilihan ganda</button><button class="btn" data-act="tpl" data-t="csv-es">CSV esai</button><button class="btn" data-act="tpl" data-t="json">JSON (PG + esai)</button></div>
+      <p class="hint">Kolom CSV pilihan ganda: kategori, topik, soal, A–E, kunci, bobot (TKP, mis. <code>A=1;B=5;C=2;D=3;E=4</code>), pembahasan, kesulitan.<br>Kolom CSV esai: topik, soal, jawaban_model, rubrik (<code>poin::kata1,kata2::bobot||poin2::...</code>), dasar_hukum. Pemisah koma atau titik koma sama-sama dikenali.</p></div>` : `
+  <div class="card"><label>Jenis soal yang diimpor (untuk teks, CSV, dan Word)</label>
+    <div class="row"><label class="chk"><input type="radio" name="tg" data-bind="imp.target" value="mc" data-rerender="1" ${I.target === 'mc' ? 'checked' : ''}> Pilihan ganda</label>
+    <label class="chk"><input type="radio" name="tg" data-bind="imp.target" value="essay" data-rerender="1" ${I.target === 'essay' ? 'checked' : ''}> Esai</label></div>
+    <div class="grid3">${I.target === 'mc' ? `<div><label>Kategori bawaan</label><select data-bind="imp.cat">${opts(CATS, I.cat)}</select></div>` : '<div></div>'}
+      <div><label>Topik bawaan</label><input type="text" list="topics" data-bind="imp.topic" value="${esc(I.topic)}"></div>
+      ${I.target === 'mc' ? `<div><label>Kesulitan bawaan</label><select data-bind="imp.diff">${opts(DIFFS, I.diff)}</select></div>` : ''}</div>
+    ${I.tab === 'text' ? `${fmt}<textarea style="min-height:240px;font-family:ui-monospace,Menlo,monospace;font-size:.85rem" data-bind="imp.text" placeholder="Tempel soal di sini…">${esc(I.text)}</textarea>
+      <div class="row" style="margin-top:10px"><button class="btn pri" data-act="imp-parse">Pratinjau</button><button class="btn" data-act="imp-example">Isi contoh format</button></div>`
+    : `<p class="hint">CSV/JSON akan dibaca langsung. File .docx dibaca sebagai teks (memakai mammoth.js, perlu internet saat pertama dipakai) lalu diparsing seperti tempel teks — satu soal per nomor, opsi di baris terpisah.</p>
+      <input type="file" id="imp-file" accept=".csv,.json,.txt,.docx">`}
+  </div>`}${preview}`;
+};
+
+let _mammoth = null;
+function loadMammoth() {
+  if (window.mammoth) return Promise.resolve();
+  if (_mammoth) return _mammoth;
+  return _mammoth = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js';
+    s.onload = res; s.onerror = () => { _mammoth = null; rej(new Error('offline')); };
+    document.head.appendChild(s);
+  });
+}
+async function importFile(file) {
+  const I = UI.imp, name = file.name.toLowerCase(), list = [];
+  try {
+    if (name.endsWith('.json')) {
+      const d = JSON.parse(await file.text());
+      const arr = Array.isArray(d) ? d : [...(d.questions || []), ...(d.essays || [])];
+      arr.forEach(r => {
+        if (r.type === 'essay' || Array.isArray(r.rubric)) list.push({kind: 'essay', raw: {topic: r.topic || r.topik, text: r.text || r.soal, model: r.model || r.jawaban, rubric: r.rubric, legal: r.legal || r.dasar_hukum}});
+        else list.push({kind: 'mc', raw: {cat: r.cat || r.kategori, topic: r.topic || r.topik, text: r.text || r.soal, options: r.options || r.opsi, key: r.key || r.kunci, weights: r.weights || r.bobot, explain: r.explain || r.pembahasan, difficulty: r.difficulty || r.kesulitan}});
+      });
+      prepImport(list);
+    } else if (name.endsWith('.csv')) {
+      parseCSV(await file.text()).forEach(o => list.push(I.target === 'essay' ? {kind: 'essay', raw: csvRowToEssay(o)} : {kind: 'mc', raw: csvRowToMC(o)}));
+      prepImport(list);
+    } else if (name.endsWith('.docx')) {
+      await loadMammoth();
+      const r = await window.mammoth.extractRawText({arrayBuffer: await file.arrayBuffer()});
+      I.text = r.value.replace(/\n{3,}/g, '\n\n'); I.tab = 'text'; impParse(); return;
+    } else { I.text = await file.text(); I.tab = 'text'; impParse(); return; }
+    if (!I.items.length) toast('Tidak ada soal terbaca dari file.');
+    render();
+  } catch (e) { toast(name.endsWith('.docx') ? 'Gagal membaca .docx (butuh internet untuk memuat mammoth.js).' : 'Gagal membaca file: ' + e.message); }
+}
+function impParse() {
+  const I = UI.imp;
+  const rows = I.target === 'mc' ? parseMCText(I.text, {cat: I.cat, topic: I.topic, difficulty: I.diff}) : parseEssayText(I.text, {topic: I.topic});
+  prepImport(rows.map(raw => ({kind: I.target, raw})));
+  if (!I.items.length) toast('Tidak ada soal terbaca. Periksa format penomoran (1. 2. 3. …).');
+  render();
+}
+function impSave() {
+  const sel = (UI.imp.items || []).filter(x => x.sel && !x.errs.length);
+  sel.forEach(x => (x.kind === 'essay' ? S.essays : S.questions).push({id: uid(), ...x.q}));
+  Store.schedule(); UI.imp.items = null; UI.imp.text = '';
+  toast(sel.length + ' soal disimpan ke bank soal.'); render();
+}
+
+/* =====================================================================
+   13. TAMPILAN UJIAN (ala CAT BKN)
+   ===================================================================== */
+Views.exam = () => {
+  const s = Sess.cur;
+  if (!s) return emptyState('Tidak ada ujian yang sedang berjalan.', '<button class="btn pri" data-act="nav" data-v="home">Ke beranda</button>');
+  const it = s.items[s.cur], n = s.items.length, last = s.cur === n - 1, ans = s.answers[it.id], dbt = !!s.doubt[it.id];
+  const cellCls = (x, i) => {
+    const a = s.answers[x.id], done = x.type === 'essay' ? (a || '').trim() : a;
+    return 'qn' + (s.doubt[x.id] ? ' doubt' : done ? ' done' : '') + (i === s.cur ? ' cur' : '');
+  };
+  let grid = '', prev = '';
+  s.items.forEach((x, i) => { const c = itemCat(x); if (c !== prev) { grid += `<div class="glabel">${c}</div>`; prev = c; } grid += `<button class="${cellCls(x, i)}" data-act="goto" data-i="${i}">${i + 1}</button>`; });
+  const body = it.type === 'mc'
+    ? Object.keys(it.options).map(L => `<button class="opt${ans === L ? ' sel' : ''}" data-act="pick" data-l="${L}"><span class="l">${L}</span><span>${esc(it.options[L])}</span></button>`).join('')
+    : `<textarea class="essay-area" id="essay" data-essay="${it.id}" placeholder="Tulis jawaban Anda di sini…">${esc(ans || '')}</textarea>
+       <div class="counter"><span id="wc">${wordCount(ans || '')} kata</span><span id="cc">${(ans || '').length} karakter</span><span id="saved">Draf tersimpan otomatis</span></div>`;
+  return `
+  <div class="exam-top"><div class="t"><b>${esc(s.title)}</b><small>Soal ${s.cur + 1} dari ${n} · ${itemCat(it)} · terjawab ${answered(s)}/${n}</small></div>
+    <div class="timer" id="timer">--:--</div><button class="btn" data-act="finish">Selesai</button></div>
+  <div class="exam-main">
+    <section class="qpane">
+      <div class="row">${catBadge(itemCat(it))} <small class="mut">${esc(it.topic)}</small>${dbt ? ' <span class="badge warn">Ragu-ragu</span>' : ''}</div>
+      <div class="qtext">${esc(it.text)}</div>
+      ${body}
+      <div class="navrow">
+        <button class="btn" data-act="prev" ${s.cur === 0 ? 'disabled' : ''}>← Sebelumnya</button>
+        <button class="btn ragu${dbt ? ' on' : ''}" data-act="doubt">${dbt ? '✓ Ragu-ragu' : 'Ragu-ragu'}</button>
+        <span class="sp"></span>
+        <button class="btn only-m" data-act="grid">☰ Nomor</button>
+        ${last ? '<button class="btn pri" data-act="finish">Selesai ✔</button>' : '<button class="btn pri" data-act="next">Selanjutnya →</button>'}
+      </div>
+    </section>
+    <aside class="gridpane${UI.gridOpen ? ' show' : ''}"><h3>Daftar soal</h3>
+      <div class="legend"><span><i></i>Belum</span><span><i class="d"></i>Dijawab</span><span><i class="r"></i>Ragu-ragu</span></div>
+      <div class="qgrid">${grid}</div></aside>
+  </div>
+  ${UI.paused ? `<div class="overlay"><div class="mbox"><h3>Lanjutkan ujian</h3><p>Jawaban dan sisa waktu Anda tersimpan. Waktu dijeda selama halaman ditutup dan akan berjalan lagi setelah Anda menekan tombol di bawah.</p>
+    <div class="mrow"><button class="btn pri" data-act="unpause">Lanjutkan ujian</button></div></div></div>` : ''}`;
+};
+
+/* ---------- Timer ---------- */
+const TM = {int: null, last: 0, n: 0, dirty: false};
+function startTimer() { stopTimer(); TM.last = Date.now(); TM.n = 0; TM.int = setInterval(tick, 1000); renderTimer(); }
+function stopTimer() { clearInterval(TM.int); TM.int = null; }
+function tick() {
+  const s = Sess.cur; if (!s) return stopTimer();
+  const now = Date.now(); s.usedMs += Math.min(now - TM.last, 65000); TM.last = now;
+  renderTimer();
+  if (++TM.n % 5 === 0 || TM.dirty) { Sess.save(); TM.dirty = false; }
+  if (s.durationSec && s.usedMs >= s.durationSec * 1000) finishExam(true);
+}
+function renderTimer() {
+  const el = $('#timer'), s = Sess.cur; if (!el || !s) return;
+  if (s.durationSec) { const rem = Math.ceil(s.durationSec - s.usedMs / 1000); el.textContent = fmtTime(rem); el.classList.toggle('low', rem <= 300); }
+  else el.textContent = '⏱ ' + fmtTime(s.usedMs / 1000);
+}
+
+/* ---------- Aksi ujian ---------- */
+function navQ(i) { const s = Sess.cur; UI.tok++; s.cur = Math.max(0, Math.min(s.items.length - 1, i)); Sess.save(); UI.gridOpen = false; render(); window.scrollTo(0, 0); }
+function pickOpt(L) {
+  const s = Sess.cur, it = s.items[s.cur]; if (!s || it.type !== 'mc' || !it.options[L]) return;
+  const tok = ++UI.tok;
+  if (s.answers[it.id] === L) { delete s.answers[it.id]; Sess.save(); keepScroll(render); return; }   // klik lagi = batal, tanpa auto-lanjut
+  s.answers[it.id] = L; Sess.save(); keepScroll(render);
+  if (S.settings.autoNext && s.cur < s.items.length - 1) {                                           // auto-lanjut ±300 ms
+    const idx = s.cur;
+    setTimeout(() => { if (UI.tok === tok && Sess.cur === s && s.cur === idx && UI.view === 'exam' && !UI.paused) navQ(idx + 1); }, 300);
+  }
+}
+function toggleDoubt() { const s = Sess.cur, id = s.items[s.cur].id; UI.tok++; if (s.doubt[id]) delete s.doubt[id]; else s.doubt[id] = true; Sess.save(); keepScroll(render); }
+let _finishing = false;
+async function finishExam(auto) {
+  const s = Sess.cur; if (!s || _finishing) return;
+  _finishing = true;
+  try {
+    if (!auto) {
+      const dbt = Object.values(s.doubt).filter(Boolean).length, n = s.items.length;
+      const ok = await ask(`<h3>Selesaikan ujian?</h3><p>Terjawab <b>${answered(s)}</b> dari <b>${n}</b> soal${n - answered(s) ? ` (<b>${n - answered(s)}</b> kosong)` : ''}${dbt ? `, <b>${dbt}</b> ragu-ragu` : ''}.</p><p>Setelah dikumpulkan, jawaban tidak dapat diubah.</p>`, 'Ya, kumpulkan', 'Kembali');
+      if (!ok) return;
+    }
+    stopTimer();
+    const att = finalizeSession(s);
+    Sess.clear(); await Store.flush();
+    if (auto) toast('Waktu habis — ujian dikumpulkan otomatis.');
+    go('result', {id: att.id});
+  } finally { _finishing = false; }
+}
+
+/* =====================================================================
+   14. HASIL & PEMBAHASAN
+   ===================================================================== */
+const statusBadge = lulus => lulus === null ? '' : lulus ? '<span class="badge ok">LULUS passing grade</span>' : '<span class="badge bad">BELUM LULUS</span>';
+Views.result = () => {
+  const a = S.attempts.find(x => x.id === UI.params.id);
+  if (!a) return emptyState('Hasil tidak ditemukan.', '<button class="btn" data-act="nav" data-v="progress">Ke progres</button>');
+  const gcard = c => {
+    const g = a.groups[c]; if (!g) return '';
+    const std = S.settings.skdCount[c];
+    return `<div class="card"><div class="row sb"><h3>${CAT_NAME[c]}</h3>${g.ok === null ? '' : g.ok ? '<span class="badge ok">Lulus</span>' : '<span class="badge bad">Belum lulus</span>'}</div>
+      <div class="score-big">${g.score}<small class="mut" style="font-size:1rem"> / ${g.max}</small></div>
+      <div class="bar" style="margin:8px 0"><i class="${g.ok === null ? '' : g.ok ? 'ok' : 'bad'}" style="width:${g.max ? Math.max(0, Math.min(100, g.score / g.max * 100)) : 0}%"></i>${g.pass && g.max ? `<span class="mark" style="left:${Math.min(100, g.pass / g.max * 100)}%"></span>` : ''}</div>
+      <p class="mut">${g.pass ? `Passing grade ${g.pass} · ` : ''}Benar <b>${g.benar}</b> · Salah <b>${g.salah}</b> · Kosong <b>${g.kosong}</b>${c === 'TKP' ? ' <small>(TKP: benar = bobot ≥ 4)</small>' : ''}</p>
+      ${std && c !== 'SKB' && g.n < std ? `<p class="hint">Catatan: jumlah soal (${g.n}) kurang dari standar (${std}), sehingga skor maksimum lebih kecil dari passing grade standar.</p>` : ''}</div>`;
+  };
+  const av = essayAvg(a), eids = Object.keys(a.essay || {});
+  return `
+  <div class="row sb"><h1>Hasil: ${esc(a.title)}</h1><span class="mut">${fmtDate(a.at)}</span></div>
+  <div class="card"><div class="row sb">
+    <div>${a.skd ? `<div class="mut">Total SKD</div><div class="score-big">${a.skd.score}<small class="mut" style="font-size:1rem"> / ${a.skd.max}</small></div><small>Passing grade total ${a.skd.pass}</small>` : a.groups.SKB ? `<div class="mut">Skor SKB</div><div class="score-big">${a.groups.SKB.score}<small class="mut" style="font-size:1rem"> / ${a.groups.SKB.max}</small></div>` : `<div class="mut">Skor esai (indikatif)</div><div class="score-big">${av ?? '–'}</div>`}</div>
+    <div style="text-align:right">${statusBadge(a.lulus)}<p class="mut" style="margin:6px 0 0">Waktu pengerjaan <b>${fmtTime(a.usedSec)}</b>${a.durationSec ? ' dari ' + fmtTime(a.durationSec) : ''}</p></div></div></div>
+  ${['SKB', 'TWK', 'TIU', 'TKP'].map(gcard).join('')}
+  ${eids.length ? `<div class="card"><h3>Esai (dinilai terpisah, tidak masuk total SKD/SKB)</h3>
+    <div class="score-big">${av}<small class="mut" style="font-size:1rem"> / 100</small></div><p class="hint">Skor otomatis hanya perkiraan berdasarkan kata kunci rubrik. Buka pembahasan untuk menilai mandiri.</p>
+    ${a.items.filter(i => i.type === 'essay').map(i => `<div class="row sb" style="border-top:1px solid var(--line);padding:8px 0"><span>${esc(trunc(i.text, 90))}</span><span><b>${essayFinal(a, i.id)}</b> ${a.essay[i.id].self ? '<span class="badge ok">mandiri</span>' : '<span class="badge gray">otomatis</span>'}</span></div>`).join('')}</div>` : ''}
+  <div class="row"><button class="btn pri" data-act="review" data-id="${a.id}">Lihat pembahasan</button>
+    ${a.pkgId && S.packages.some(p => p.id === a.pkgId) ? `<button class="btn" data-act="start-pkg" data-id="${a.pkgId}">Ulangi paket</button>` : ''}
+    <button class="btn" data-act="nav" data-v="progress">Progres</button><button class="btn" data-act="nav" data-v="home">Beranda</button></div>`;
+};
+
+Views.review = () => {
+  const a = S.attempts.find(x => x.id === UI.params.id);
+  if (!a) return emptyState('Data tidak ditemukan.');
+  const P = UI.params, hasMC = a.items.some(i => i.type === 'mc'), hasES = a.items.some(i => i.type === 'essay');
+  const tab = P.tab || (hasMC ? 'mc' : 'essay'), filter = P.filter || 'all';
+  const head = `<div class="row sb"><h1>Pembahasan: ${esc(a.title)}</h1><button class="btn" data-act="open-result" data-id="${a.id}">← Hasil</button></div>
+    ${hasMC && hasES ? `<div class="tabs"><button class="${tab === 'mc' ? 'on' : ''}" data-act="rev-tab" data-t="mc">Pilihan ganda</button><button class="${tab === 'essay' ? 'on' : ''}" data-act="rev-tab" data-t="essay">Esai</button></div>` : ''}`;
+  if (tab === 'essay') return head + a.items.map((it, i) => it.type === 'essay' ? V.essayReview(a, it, i) : '').join('');
+  const all = a.items.map((it, i) => ({it, i})).filter(x => x.it.type === 'mc');
+  const stOf = x => a.itemRes[x.it.id].status;
+  const F = {all: all, salah: all.filter(x => stOf(x) === 'salah'), kosong: all.filter(x => stOf(x) === 'kosong'), ragu: all.filter(x => a.doubt[x.it.id]), tandai: all.filter(x => S.flagged.includes(x.it.srcId))};
+  const chips = [['all', 'Semua'], ['salah', 'Salah'], ['kosong', 'Kosong'], ['ragu', 'Ragu-ragu'], ['tandai', 'Ditandai']].map(([k, l]) => `<button class="chip${filter === k ? ' on' : ''}" data-act="rev-filter" data-f="${k}">${l} (${F[k].length})</button>`).join(' ');
+  return head + `<div class="row" style="margin-bottom:12px">${chips}</div>` + (F[filter].map(x => V.mcReview(a, x.it, x.i)).join('') || emptyState('Tidak ada soal pada filter ini.'));
+};
+V.mcReview = (a, it, i) => {
+  const ir = a.itemRes[it.id], ans = a.answers[it.id], tkpQ = it.cat === 'TKP', flagged = S.flagged.includes(it.srcId);
+  const badge = ir.status === 'benar' ? '<span class="badge ok">Benar</span>' : ir.status === 'salah' ? `<span class="badge bad">${tkpQ ? 'Kurang optimal' : 'Salah'}</span>` : '<span class="badge gray">Kosong</span>';
+  return `<div class="card"><div class="row sb"><div>${catBadge(it.cat)} <b>No. ${i + 1}</b> <small class="mut">${esc(it.topic)}</small> ${a.doubt[it.id] ? '<span class="badge warn">ragu-ragu</span>' : ''}</div>${badge}</div>
+    <div class="qtext" style="font-size:1rem">${esc(it.text)}</div>
+    ${Object.keys(it.options).map(L => {
+      const isKey = !tkpQ && L === it.key, isAns = ans === L;
+      return `<div class="rev-opt${isKey ? ' key' : isAns ? ' wrong' : ''}"><b>${L}.</b><span>${esc(it.options[L])}${isAns ? ' <small>← jawaban Anda</small>' : ''}${isKey ? ' <small>✔ kunci</small>' : ''}${tkpQ ? ` <span class="badge ${it.weights[L] >= 4 ? 'ok' : 'gray'}">bobot ${it.weights[L]}</span>` : ''}</span></div>`;
+    }).join('')}
+    <p class="mut">${tkpQ ? `Poin Anda: <b>${ir.pts}</b> dari ${ir.max}` : `Jawaban Anda: <b>${ans || '–'}</b> · Kunci: <b>${it.key}</b>`}</p>
+    ${it.explain ? `<div class="expl"><b>Pembahasan</b><br>${esc(it.explain)}</div>` : '<p class="hint">Belum ada pembahasan.</p>'}
+    ${it.srcId ? `<div style="margin-top:10px"><button class="btn sm${flagged ? ' pri' : ''}" data-act="flag" data-src="${it.srcId}">${flagged ? '★ Ditandai untuk dipelajari ulang' : '☆ Tandai untuk dipelajari ulang'}</button></div>` : ''}</div>`;
+};
+V.essayReview = (a, it, i) => {
+  const e = a.essay[it.id], ans = a.answers[it.id] || '', checked = e.self ? e.self.checked : e.auto.hits;
+  return `<div class="card" data-ecard="${it.id}"><div class="row sb"><div>${catBadge('ESAI')} <b>No. ${i + 1}</b> <small class="mut">${esc(it.topic)}</small></div>
+    <div><span class="badge gray">otomatis ${e.auto.score}</span> <span class="badge ${e.self ? 'ok' : 'gray'}">akhir ${essayFinal(a, it.id)}${e.self ? ' (mandiri)' : ' (indikatif)'}</span></div></div>
+    <div class="qtext" style="font-size:1rem">${esc(it.text)}</div>
+    <div class="cols"><div><h3>Jawaban Anda <small class="mut">(${e.auto.words} kata)</small></h3><div class="ans-box">${esc(ans) || '<span class="mut">(kosong)</span>'}</div></div>
+      <div><h3>Jawaban model</h3><div class="ans-box">${esc(it.model) || '<span class="mut">(belum ada)</span>'}</div></div></div>
+    <h3 style="margin-top:14px">Rubrik &amp; penilaian mandiri</h3>
+    <p class="hint">Centang poin yang menurut Anda sudah tercakup (awal centang = hasil deteksi kata kunci). Klik "Simpan penilaian mandiri" agar skor akhir memakai centangan Anda. Skor otomatis hanya perkiraan.</p>
+    ${it.rubric.map((r, k) => `<label class="rub"><input type="checkbox" data-eself="${it.id}" data-k="${k}" ${checked[k] ? 'checked' : ''}><span>${esc(r.point)} <small class="mut">(bobot ${r.weight})</small><br><span class="k">${e.auto.hits[k] ? '✔ terdeteksi' : '✖ tidak terdeteksi'} · kata kunci: ${esc((r.keywords || []).join(', '))}</span></span></label>`).join('')}
+    <div class="row sb" style="margin-top:10px"><div>Skor dari centangan: <b class="es-live">${essaySelfScore(it, checked)}</b> / 100</div><button class="btn pri" data-act="essay-save" data-id="${it.id}">Simpan penilaian mandiri</button></div>
+    ${it.legal ? `<div class="expl"><b>Dasar hukum</b><br>${esc(it.legal)}</div>` : ''}</div>`;
+};
+
+/* =====================================================================
+   15. PROGRES / DASHBOARD
+   ===================================================================== */
+const COLORS = {a: '#2355d6', b: '#128a52', c: '#d98a00', d: '#a63fd1', red: '#cf3434'};
+function chartDefs() {
+  const T = S.attempts.filter(a => a.mode === 'tryout').sort((a, b) => a.at - b.at);
+  const skd = T.filter(a => a.skd), skb = T.filter(a => a.groups.SKB), es = T.filter(a => essayAvg(a) !== null);
+  const lab = l => l.map(a => fmtShort(a.at));
+  const g = (l, c, k) => l.map(a => a.groups[c] ? a.groups[c][k] : null);
+  return [
+    {id: 'c-skd', title: 'Skor total SKD', labels: lab(skd), ds: [{n: 'Total SKD', d: skd.map(a => a.skd.score), c: COLORS.a}, {n: 'Passing grade total', d: skd.map(a => a.skd.pass), c: COLORS.red, dash: 1}]},
+    {id: 'c-sub', title: 'Skor TWK / TIU / TKP', labels: lab(skd), ds: [
+      {n: 'TWK', d: g(skd, 'TWK', 'score'), c: COLORS.a}, {n: 'TIU', d: g(skd, 'TIU', 'score'), c: COLORS.b}, {n: 'TKP', d: g(skd, 'TKP', 'score'), c: COLORS.c},
+      {n: 'PG TWK', d: g(skd, 'TWK', 'pass'), c: COLORS.a, dash: 1}, {n: 'PG TIU', d: g(skd, 'TIU', 'pass'), c: COLORS.b, dash: 1}, {n: 'PG TKP', d: g(skd, 'TKP', 'pass'), c: COLORS.c, dash: 1}]},
+    {id: 'c-skb', title: 'Skor SKB', labels: lab(skb), ds: [{n: 'Skor SKB', d: skb.map(a => a.groups.SKB.score), c: COLORS.b}]},
+    {id: 'c-es', title: 'Skor esai (0–100)', labels: lab(es), ds: [{n: 'Skor esai', d: es.map(essayAvg), c: COLORS.d}]}
+  ].filter(c => c.labels.length);
+}
+/* Grafik cadangan (SVG murni) bila Chart.js belum termuat / sedang offline */
+function svgChart(def) {
+  const W = 640, H = 240, pl = 40, pr = 12, pt = 12, pb = 26, n = def.labels.length;
+  const vals = def.ds.flatMap(s => s.d).filter(v => v !== null && isFinite(v));
+  const ymax = Math.max(10, ...vals) * 1.1;
+  const X = i => pl + (n === 1 ? (W - pl - pr) / 2 : i * (W - pl - pr) / (n - 1)), Y = v => pt + (1 - v / ymax) * (H - pt - pb);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">`;
+  for (let k = 0; k <= 4; k++) { const v = ymax * k / 4; svg += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/><text x="${pl - 6}" y="${Y(v) + 4}" font-size="11" text-anchor="end" fill="currentColor" opacity=".6">${Math.round(v)}</text>`; }
+  def.labels.forEach((l, i) => { if (n <= 8 || i % Math.ceil(n / 8) === 0) svg += `<text x="${X(i)}" y="${H - 8}" font-size="11" text-anchor="middle" fill="currentColor" opacity=".6">${esc(l)}</text>`; });
+  def.ds.forEach(s => {
+    const pts = s.d.map((v, i) => v === null ? null : [X(i), Y(v)]).filter(Boolean);
+    if (pts.length > 1) svg += `<polyline fill="none" stroke="${s.c}" stroke-width="2" ${s.dash ? 'stroke-dasharray="5 4"' : ''} points="${pts.map(p => p.join(',')).join(' ')}"/>`;
+    if (!s.dash) pts.forEach(p => svg += `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${s.c}"/>`);
+  });
+  svg += '</svg><div class="row hint">' + def.ds.map(s => `<span><span style="color:${s.c}">●</span> ${esc(s.n)}</span>`).join('') + '</div>';
+  return svg;
+}
+function drawCharts() {
+  chartDefs().forEach(def => {
+    const box = document.getElementById(def.id); if (!box) return;
+    if (typeof Chart === 'undefined') { box.innerHTML = svgChart(def); box.style.height = 'auto'; return; }
+    box.innerHTML = '<canvas></canvas>';
+    UI.charts.push(new Chart(box.firstChild, {
+      type: 'line',
+      data: {labels: def.labels, datasets: def.ds.map(s => ({label: s.n, data: s.d, borderColor: s.c, backgroundColor: s.c, borderDash: s.dash ? [6, 5] : [], pointRadius: s.dash ? 0 : 4, tension: .25, spanGaps: true, borderWidth: s.dash ? 1.5 : 2.5}))},
+      options: {responsive: true, maintainAspectRatio: false, scales: {y: {beginAtZero: true}}, plugins: {legend: {position: 'bottom'}}}
+    }));
+  });
+}
+
+Views.progress = () => {
+  const st = computeStats(), A = [...S.attempts].sort((a, b) => b.at - a.at), defs = chartDefs();
+  const accRows = Object.keys(st.acc).sort((a, b) => CAT_ORDER[a] - CAT_ORDER[b]).map(c => {
+    const v = Math.round(st.acc[c].s / st.acc[c].n * 100);
+    return `<div style="margin:8px 0"><div class="row sb"><b>${c}</b><span>${v}% <small class="mut">(${st.acc[c].n} soal)</small></span></div><div class="bar"><i class="${v >= 70 ? 'ok' : v >= 50 ? 'warn' : 'bad'}" style="width:${v}%"></i></div></div>`;
+  }).join('');
+  const topicsSorted = st.topics.map(t => ({...t, v: Math.round(t.s / t.n * 100)})).sort((a, b) => a.v - b.v);
+  const weakest = topicsSorted.find(t => t.n >= 3) || topicsSorted[0];
+  const missed = st.missed.map(m => ({...m, miss: sum(Object.values(m.pts)) / m.n})).sort((a, b) => b.miss - a.miss);
+  const essayHist = A.flatMap(a => a.items.filter(i => i.type === 'essay').map(i => ({a, i})));
+  const wrongList = Object.keys(S.wrong).map(id => ({q: S.questions.find(q => q.id === id), w: S.wrong[id]})).filter(x => x.q);
+  return `
+  <h1>Progres</h1>
+  <div class="stats">
+    <div class="stat"><b>${st.nQ}</b><span>Soal dikerjakan</span></div>
+    <div class="stat"><b>${st.avg === null ? '–' : st.avg + '%'}</b><span>Rata-rata skor tryout</span></div>
+    <div class="stat"><b>${st.streak} 🔥</b><span>Streak hari latihan</span></div>
+    <div class="stat"><b>${st.attempts}</b><span>Total percobaan</span></div>
+  </div>
+  <div class="card"><h2>Grafik skor (tryout)</h2>${defs.length ? defs.map(d => `<h3 style="margin-top:14px">${d.title}</h3><div class="chartbox" id="${d.id}"></div>`).join('') : '<p class="mut">Grafik muncul setelah Anda menyelesaikan tryout (bukan latihan).</p>'}</div>
+  <div class="cards">
+    <div class="card"><h2>Akurasi per subtes</h2>${accRows || '<p class="mut">Belum ada data.</p>'}</div>
+    <div class="card"><h2>Akurasi per topik</h2>${topicsSorted.length ? `<div class="tw"><table><tbody>${topicsSorted.map(t => `<tr><td>${catBadge(t.cat)} ${esc(t.topic)}${weakest && t === weakest && topicsSorted.length > 1 ? ' <span class="badge bad">⚠ terlemah</span>' : ''}</td><td style="text-align:right;white-space:nowrap">${t.v}% <small class="mut">(${t.n})</small></td></tr>`).join('')}</tbody></table></div>` : '<p class="mut">Belum ada data.</p>'}</div>
+  </div>
+  <div class="card"><h2>Esai: poin rubrik yang sering terlewat</h2>${missed.length ? missed.map((m, i) => {
+    const top = Object.entries(m.pts).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    return `<div style="padding:8px 0;border-top:1px solid var(--line)"><b>${esc(m.topic)}</b> ${i === 0 && missed.length > 1 ? '<span class="badge bad">⚠ paling sering terlewat</span>' : ''} <small class="mut">(${m.n}× dikerjakan)</small>${top.length ? `<ul style="margin:4px 0 0 18px;padding:0">${top.map(([p, c]) => `<li>${esc(p)} <small class="mut">— terlewat ${c}×</small></li>`).join('')}</ul>` : '<br><small class="mut">Semua poin tercakup 👍</small>'}</div>`;
+  }).join('') : '<p class="mut">Belum ada riwayat esai.</p>'}</div>
+  <div class="card"><div class="row sb"><h2>Soal salah (mode remedial)</h2><button class="btn pri" data-act="remedial" data-w="wrong" ${wrongList.length ? '' : 'disabled'}>Latih ulang semua</button></div>
+    ${wrongList.length ? `<div class="tw"><table><tbody>${wrongList.slice(0, 50).map(x => `<tr><td>${catBadge(x.q.cat)} <small>${esc(x.q.topic)}</small><br>${esc(trunc(x.q.text, 120))}</td><td style="white-space:nowrap"><small class="mut">salah ${x.w.n}×</small></td></tr>`).join('')}</tbody></table></div>` : '<p class="mut">Tidak ada soal salah yang tertunda.</p>'}</div>
+  <div class="card"><h2>Riwayat percobaan</h2>${A.length ? `<div class="tw"><table><thead><tr><th>Tanggal</th><th>Paket</th><th>Skor</th><th>Durasi</th><th>Status</th><th></th></tr></thead><tbody>${A.map(a => `<tr>
+    <td>${fmtDate(a.at)}</td><td>${esc(a.title)}<br><small class="mut">${a.mode}</small></td><td><b>${esc(headline(a))}</b></td><td>${fmtTime(a.usedSec)}</td>
+    <td>${a.lulus === null ? '<span class="badge gray">–</span>' : a.lulus ? '<span class="badge ok">Lulus</span>' : '<span class="badge bad">Tidak</span>'}</td>
+    <td style="white-space:nowrap"><button class="btn sm" data-act="open-result" data-id="${a.id}">Hasil</button> <button class="btn sm" data-act="review" data-id="${a.id}">Bahas</button> <button class="btn sm danger" data-act="del-att" data-id="${a.id}">✕</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="mut">Belum ada riwayat.</p>'}</div>
+  <div class="card"><h2>Riwayat esai</h2>${essayHist.length ? `<div class="tw"><table><thead><tr><th>Tanggal</th><th>Soal</th><th>Skor</th><th></th></tr></thead><tbody>${essayHist.map(({a, i}) => `<tr><td>${fmtDate(a.at)}</td><td><small class="mut">${esc(i.topic)}</small><br>${esc(trunc(i.text, 90))}</td><td><b>${essayFinal(a, i.id)}</b> <small class="mut">${a.essay[i.id].self ? 'mandiri' : 'otomatis'}</small></td><td><button class="btn sm" data-act="review" data-id="${a.id}" data-tab="essay">Buka</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="mut">Belum ada esai yang dikerjakan.</p>'}</div>`;
+};
+
+/* =====================================================================
+   16. PENGATURAN & BACKUP
+   ===================================================================== */
+Views.settings = () => {
+  const s = S.settings, num = (b, v, extra = '') => `<input type="number" min="0" data-bind="settings.${b}" value="${esc(v)}" ${extra}>`;
+  return `<h1>Pengaturan</h1>
+  <div class="card"><h2>Durasi ujian (menit)</h2><div class="grid3">
+    <div><label>SKB</label>${num('dur.SKB', s.dur.SKB)}</div><div><label>SKD</label>${num('dur.SKD', s.dur.SKD)}</div><div><label>Esai</label>${num('dur.ESAI', s.dur.ESAI)}</div>
+    <div><label>Paket campuran</label>${num('dur.CAMPURAN', s.dur.CAMPURAN)}</div></div>
+    <p class="hint">Durasi per paket bisa diganti lagi di form paket.</p></div>
+  <div class="card"><h2>Jumlah soal SKD (default saat membuat paket SKD)</h2><div class="grid3">
+    <div><label>TWK</label>${num('skdCount.TWK', s.skdCount.TWK)}</div><div><label>TIU</label>${num('skdCount.TIU', s.skdCount.TIU)}</div><div><label>TKP</label>${num('skdCount.TKP', s.skdCount.TKP)}</div></div></div>
+  <div class="card"><h2>Penilaian &amp; passing grade</h2><div class="grid3">
+    <div><label>Passing grade TWK</label>${num('pass.TWK', s.pass.TWK)}</div><div><label>Passing grade TIU</label>${num('pass.TIU', s.pass.TIU)}</div><div><label>Passing grade TKP</label>${num('pass.TKP', s.pass.TKP)}</div>
+    <div><label>Poin benar TWK/TIU</label>${num('skdPoint', s.skdPoint)}</div></div>
+    <div class="grid3"><div><label>SKB: poin benar</label>${num('skb.benar', s.skb.benar)}</div><div><label>SKB: poin salah</label><input type="number" data-bind="settings.skb.salah" value="${esc(s.skb.salah)}"></div><div><label>SKB: poin kosong</label><input type="number" data-bind="settings.skb.kosong" value="${esc(s.skb.kosong)}"></div>
+    <div><label>SKB: nilai minimal lulus (opsional, 0 = tidak dipakai)</label>${num('skb.pass', s.skb.pass)}</div></div>
+    <p class="hint">TKP memakai bobot 1–5 per opsi. Perubahan berlaku untuk ujian berikutnya (hasil lama tidak dihitung ulang).</p></div>
+  <div class="card"><h2>Opsi ujian</h2>
+    <label class="chk"><input type="checkbox" data-bind="settings.autoNext" ${s.autoNext ? 'checked' : ''}><span>Otomatis lanjut setelah memilih jawaban<br><small class="mut">Pada soal pilihan ganda, soal berikutnya terbuka ±0,3 detik setelah memilih opsi. Tidak berlaku di pembahasan dan esai.</small></span></label>
+    <label class="chk"><input type="checkbox" data-bind="settings.shuffleQ" ${s.shuffleQ ? 'checked' : ''}><span>Acak urutan soal (di dalam tiap subtes)</span></label>
+    <label class="chk"><input type="checkbox" data-bind="settings.shuffleO" ${s.shuffleO ? 'checked' : ''}><span>Acak urutan opsi jawaban<br><small class="mut">Hindari opsi bertipe "semua jawaban benar" jika fitur ini aktif.</small></span></label></div>
+  <div class="card"><h2>Backup &amp; pindah perangkat</h2>
+    <p class="mut">Data tersimpan di browser perangkat ini. Ekspor berkala sebagai cadangan (mencakup bank soal, paket, riwayat, pengaturan, dan draf ujian/esai yang sedang berjalan).</p>
+    <div class="row"><button class="btn pri" data-act="export">⬇ Ekspor semua data (JSON)</button>
+      <label class="btn" style="margin:0">⬆ Impor &amp; ganti semua<input type="file" accept=".json" data-restore="replace" class="hide"></label>
+      <label class="btn" style="margin:0">⬆ Impor &amp; gabungkan<input type="file" accept=".json" data-restore="merge" class="hide"></label></div></div>
+  <div class="card"><h2>Hapus data</h2><div class="row">
+    <button class="btn danger" data-act="del-sample">Hapus data contoh</button><button class="btn danger" data-act="del-attempts">Hapus semua riwayat</button><button class="btn danger fill" data-act="reset">Reset total</button></div></div>`;
+};
+
+function exportAll() {
+  const d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  download(`backup-latihan-cat-${stamp}.json`, JSON.stringify({app: 'latihan-cat', version: 1, exportedAt: Date.now(), state: S, activeSession: Sess.cur}));
+  toast('Backup diunduh.');
+}
+async function restoreFile(file, mode) {
+  try {
+    const d = JSON.parse(await file.text());
+    const st = d.state || d;
+    if (!st || !Array.isArray(st.questions)) throw new Error('format tidak dikenali');
+    const inc = migrate(st);
+    const ok = await ask(`<h3>${mode === 'replace' ? 'Ganti semua data?' : 'Gabungkan data?'}</h3><p>File berisi ${inc.questions.length} soal PG, ${inc.essays.length} soal esai, ${inc.packages.length} paket, ${inc.attempts.length} riwayat.${mode === 'replace' ? ' Data di perangkat ini akan <b>ditimpa</b>.' : ' Data dengan ID yang sama dilewati.'}</p>`, 'Lanjutkan', 'Batal', mode === 'replace');
+    if (!ok) return;
+    if (mode === 'replace') { S = inc; S.seeded = true; if (d.activeSession) { Sess.cur = d.activeSession; Sess.save(); } }
+    else {
+      ['questions', 'essays', 'packages', 'attempts'].forEach(k => { const ids = new Set(S[k].map(x => x.id)); inc[k].forEach(x => { if (!ids.has(x.id)) S[k].push(x); }); });
+      S.flagged = [...new Set([...S.flagged, ...inc.flagged])]; S.wrong = Object.assign({}, inc.wrong, S.wrong);
+    }
+    await Store.flush(); toast('Data berhasil diimpor.'); go('home');
+  } catch (e) { toast('Gagal impor: ' + e.message); }
+}
+function removeQuestionRefs(ids) {
+  const set = new Set(ids);
+  S.packages.forEach(p => p.items = p.items.filter(i => !set.has(i)));
+  S.flagged = S.flagged.filter(i => !set.has(i)); ids.forEach(i => delete S.wrong[i]);
+}
+
+/* =====================================================================
+   17. EVENT (delegasi klik / input) & AKSI
+   ===================================================================== */
+function setBind(el) {
+  const [rootName, ...path] = el.dataset.bind.split('.');
+  let o = rootName === 'settings' ? S.settings : UI[rootName]; if (!o) return;
+  for (let i = 0; i < path.length - 1; i++) o = o[path[i]];
+  const last = path[path.length - 1];
+  if (el.type === 'checkbox') o[last] = el.checked;
+  else if (el.type === 'radio') { if (el.checked) o[last] = el.value; }
+  else if (el.type === 'number') o[last] = el.value === '' ? '' : Number(el.value);
+  else o[last] = el.value;
+  if (rootName === 'settings') Store.schedule();
+}
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.bind) setBind(t);
+  if (t.dataset && t.dataset.essay && Sess.cur) {                   // jawaban esai + draf otomatis
+    Sess.cur.answers[t.dataset.essay] = t.value; TM.dirty = true;
+    $('#wc').textContent = wordCount(t.value) + ' kata'; $('#cc').textContent = t.value.length + ' karakter';
+    const cell = $$('.qn')[Sess.cur.cur]; if (cell && !Sess.cur.doubt[t.dataset.essay]) cell.classList.toggle('done', !!t.value.trim());
+    clearTimeout(input._t); input._t = setTimeout(() => { Sess.save(); const sv = $('#saved'); if (sv) sv.textContent = 'Draf tersimpan ' + new Date().toLocaleTimeString('id-ID'); }, 1500);
+  }
+  if (t.id === 'bank-q') { UI.bankQ = t.value; UI.bankLimit = 50; $('#bank-list').innerHTML = V.bankList(); }
+});
+function input() {}   // wadah untuk timer debounce (input._t)
+
+document.addEventListener('change', async e => {
+  const t = e.target, d = t.dataset || {};
+  if (d.bind) {
+    setBind(t);
+    if (d.rerender) {
+      if (d.rerender === 'kind') { UI.pk.spec = clone(kindSpec(UI.pk.kind)); }
+      if (d.rerender === 'reset') { UI.lat.topic = ''; }
+      if (t.dataset.bind === 'qd.cat') { /* kategori berubah: tampilan opsi menyesuaikan */ }
+      keepScroll(render);
+    }
+  } else if (d.sel) {
+    const items = UI.pk.items, i = items.indexOf(d.sel);
+    if (t.checked && i < 0) items.push(d.sel); else if (!t.checked && i >= 0) items.splice(i, 1);
+    $('#sel-count').textContent = items.length;
+  } else if (d.imp !== undefined) UI.imp.items[Number(d.imp)].sel = t.checked;
+  else if (d.eself) {
+    const card = t.closest('[data-ecard]'), a = S.attempts.find(x => x.id === UI.params.id), it = a.items.find(x => x.id === d.eself);
+    card.querySelector('.es-live').textContent = essaySelfScore(it, $$('[data-eself]', card).map(c => c.checked));
+  } else if (t.id === 'bank-cat') { UI.bankCat = t.value; UI.bankTopic = ''; UI.bankLimit = 50; keepScroll(render); }
+  else if (t.id === 'bank-topic') { UI.bankTopic = t.value; UI.bankLimit = 50; $('#bank-list').innerHTML = V.bankList(); }
+  else if (t.id === 'imp-file' && t.files[0]) { await importFile(t.files[0]); t.value = ''; }
+  else if (d.restore && t.files[0]) { await restoreFile(t.files[0], d.restore); t.value = ''; }
+});
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const d = b.dataset, act = d.act;
+  if (act === 'nav' && b.tagName === 'A') e.preventDefault();
+  switch (act) {
+    case 'nav': if (UI.view === 'exam' && Sess.cur) { go('home'); stopTimer(); Sess.save(); } else go(d.v); break;
+    /* ----- ujian ----- */
+    case 'resume': UI.paused = true; go('exam'); break;
+    case 'unpause': UI.paused = false; startTimer(); render(); break;
+    case 'abandon': if (await ask('<h3>Batalkan ujian?</h3><p>Jawaban pada ujian ini akan dihapus dan tidak dihitung.</p>', 'Ya, batalkan', 'Kembali', true)) { stopTimer(); Sess.clear(); render(); } break;
+    case 'pick': pickOpt(d.l); break;
+    case 'prev': navQ(Sess.cur.cur - 1); break;
+    case 'next': navQ(Sess.cur.cur + 1); break;
+    case 'goto': navQ(Number(d.i)); break;
+    case 'doubt': toggleDoubt(); break;
+    case 'grid': UI.gridOpen = !UI.gridOpen; keepScroll(render); break;
+    case 'finish': finishExam(false); break;
+    /* ----- paket ----- */
+    case 'start-pkg': startPackage(d.id); break;
+    case 'new-pkg': UI.pk = {id: null, name: '', kind: 'SKD', duration: '', mode: 'random', spec: clone(kindSpec('SKD')), items: [], q: ''}; go('pkgform'); break;
+    case 'edit-pkg': { const p = S.packages.find(x => x.id === d.id); UI.pk = {...clone(p), duration: p.duration || '', q: ''}; go('pkgform'); break; }
+    case 'dup-pkg': { const p = clone(S.packages.find(x => x.id === d.id)); p.id = uid(); p.name += ' (salinan)'; p.sample = false; S.packages.push(p); Store.schedule(); render(); break; }
+    case 'del-pkg': if (await ask('<h3>Hapus paket?</h3><p>Riwayat pengerjaan tetap tersimpan.</p>', 'Hapus', 'Batal', true)) { S.packages = S.packages.filter(p => p.id !== d.id); Store.schedule(); render(); } break;
+    case 'pk-add-row': UI.pk.spec.push({cat: 'SKB', topic: '', n: 10}); keepScroll(render); break;
+    case 'pk-del-row': UI.pk.spec.splice(Number(d.i), 1); keepScroll(render); break;
+    case 'save-pkg': {
+      const p = UI.pk;
+      if (!p.name.trim()) return toast('Nama paket wajib diisi.');
+      if (p.mode === 'manual' && !p.items.length) return toast('Pilih minimal satu soal.');
+      if (p.mode === 'random' && !p.spec.some(r => Number(r.n) > 0)) return toast('Isi jumlah soal minimal satu baris.');
+      const o = {id: p.id || uid(), name: p.name.trim(), kind: p.kind, duration: p.duration === '' ? null : Number(p.duration), mode: p.mode, spec: p.spec.map(r => ({cat: r.cat, topic: r.topic || '', n: Number(r.n) || 0})), items: p.items.slice(), sample: false};
+      const i = S.packages.findIndex(x => x.id === o.id); if (i >= 0) S.packages[i] = o; else S.packages.push(o);
+      Store.schedule(); toast('Paket disimpan.'); go('packages'); break;
+    }
+    /* ----- latihan ----- */
+    case 'start-practice': startPractice(); break;
+    case 'remedial': startRemedial(d.w); break;
+    /* ----- bank soal ----- */
+    case 'bank-tab': UI.bankTab = d.t; UI.bankTopic = ''; UI.bankCat = ''; UI.bankLimit = 50; render(); break;
+    case 'more': UI.bankLimit += 50; $('#bank-list').innerHTML = V.bankList(); break;
+    case 'new-q': UI.qd = newQd(); go('qform'); break;
+    case 'new-es': UI.ed = newEd(); go('eform'); break;
+    case 'edit-q': {
+      const q = S.questions.find(x => x.id === d.id);
+      if (q) { UI.qd = {...newQd(q.cat), ...clone(q), options: {A: '', B: '', C: '', D: '', E: '', ...q.options}, weights: {A: 1, B: 2, C: 3, D: 4, E: 5, ...(q.weights || {})}, key: q.key || 'A'}; go('qform'); }
+      else { const e = S.essays.find(x => x.id === d.id); UI.ed = {...clone(e), rubric: e.rubric.map(r => ({point: r.point, kw: r.keywords.join(', '), weight: r.weight}))}; go('eform'); }
+      break;
+    }
+    case 'del-q': if (await ask('<h3>Hapus soal ini?</h3>', 'Hapus', 'Batal', true)) { S.questions = S.questions.filter(x => x.id !== d.id); S.essays = S.essays.filter(x => x.id !== d.id); removeQuestionRefs([d.id]); Store.schedule(); keepScroll(render); } break;
+    case 'save-q': {
+      const q = UI.qd, n = normMC({cat: q.cat, topic: q.topic, text: q.text, options: q.options, key: q.key, weights: q.weights, explain: q.explain, difficulty: q.difficulty});
+      if (n.errs.length) return toast(n.errs[0]);
+      const o = {id: q.id || uid(), ...n.q}, i = S.questions.findIndex(x => x.id === o.id);
+      if (i >= 0) S.questions[i] = o; else S.questions.push(o);
+      Store.schedule(); toast('Soal disimpan.'); UI.bankTab = 'mc'; go('bank'); break;
+    }
+    case 'rub-add': UI.ed.rubric.push({point: '', kw: '', weight: 10}); keepScroll(render); break;
+    case 'rub-del': UI.ed.rubric.splice(Number(d.i), 1); keepScroll(render); break;
+    case 'save-es': {
+      const e = UI.ed, n = normEssay({topic: e.topic, text: e.text, model: e.model, legal: e.legal, rubric: e.rubric.map(r => ({point: r.point, keywords: r.kw, weight: r.weight}))});
+      if (n.errs.length) return toast(n.errs[0]);
+      const o = {id: e.id || uid(), ...n.q}, i = S.essays.findIndex(x => x.id === o.id);
+      if (i >= 0) S.essays[i] = o; else S.essays.push(o);
+      Store.schedule(); toast('Soal esai disimpan.'); UI.bankTab = 'es'; go('bank'); break;
+    }
+    /* ----- impor ----- */
+    case 'open-import': go('import'); break;
+    case 'imp-tab': UI.imp.tab = d.t; render(); break;
+    case 'imp-parse': impParse(); break;
+    case 'imp-example': UI.imp.text = UI.imp.target === 'mc' ? TPL_TEXT_MC : TPL_TEXT_ES; render(); break;
+    case 'imp-save': impSave(); break;
+    case 'imp-clear': UI.imp.items = null; render(); break;
+    case 'tpl': ({'csv-mc': () => download('template-soal-pg.csv', '﻿' + TPL_CSV_MC, 'text/csv'), 'csv-es': () => download('template-soal-esai.csv', '﻿' + TPL_CSV_ES, 'text/csv'), 'json': () => download('template-soal.json', TPL_JSON)})[d.t](); break;
+    /* ----- hasil & pembahasan ----- */
+    case 'open-result': go('result', {id: d.id}); break;
+    case 'review': go('review', {id: d.id, tab: d.tab, filter: 'all'}); break;
+    case 'rev-filter': UI.params.filter = d.f; keepScroll(render); break;
+    case 'rev-tab': UI.params.tab = d.t; render(); window.scrollTo(0, 0); break;
+    case 'flag': { const i = S.flagged.indexOf(d.src); if (i >= 0) S.flagged.splice(i, 1); else S.flagged.push(d.src); Store.schedule(); keepScroll(render); break; }
+    case 'essay-save': {
+      const a = S.attempts.find(x => x.id === UI.params.id), it = a.items.find(x => x.id === d.id), card = b.closest('[data-ecard]');
+      const checked = $$('[data-eself]', card).map(c => c.checked);
+      a.essay[d.id].self = {checked, score: essaySelfScore(it, checked)};
+      Store.schedule(); toast('Penilaian mandiri disimpan: ' + a.essay[d.id].self.score); keepScroll(render); break;
+    }
+    case 'del-att': if (await ask('<h3>Hapus riwayat ini?</h3>', 'Hapus', 'Batal', true)) { S.attempts = S.attempts.filter(a => a.id !== d.id); Store.schedule(); keepScroll(render); } break;
+    /* ----- data ----- */
+    case 'export': exportAll(); break;
+    case 'del-sample': if (await ask('<h3>Hapus data contoh?</h3><p>Semua soal, esai, dan paket berlabel "contoh" dihapus. Riwayat tidak terpengaruh.</p>', 'Hapus', 'Batal', true)) {
+      const ids = [...S.questions, ...S.essays].filter(x => x.sample).map(x => x.id);
+      S.questions = S.questions.filter(x => !x.sample); S.essays = S.essays.filter(x => !x.sample); S.packages = S.packages.filter(p => !p.sample);
+      removeQuestionRefs(ids); Store.schedule(); toast('Data contoh dihapus.'); render();
+    } break;
+    case 'del-attempts': if (await ask('<h3>Hapus semua riwayat?</h3><p>Seluruh riwayat percobaan, daftar soal salah, dan progres dihapus. Bank soal tetap ada.</p>', 'Hapus', 'Batal', true)) { S.attempts = []; S.wrong = {}; Store.schedule(); toast('Riwayat dihapus.'); render(); } break;
+    case 'reset': if (await ask('<h3>Reset total?</h3><p>SEMUA data (bank soal, paket, riwayat, pengaturan) akan dihapus dari perangkat ini. Pastikan sudah ekspor backup.</p>', 'Reset semua', 'Batal', true)) { stopTimer(); Sess.clear(); S = freshState(); seed(); await Store.flush(); toast('Data direset.'); go('home'); } break;
+  }
+});
+
+/* Pintasan keyboard saat ujian: A–E memilih opsi, ← → pindah soal */
+document.addEventListener('keydown', e => {
+  if (UI.view !== 'exam' || !Sess.cur || UI.paused || /^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toUpperCase();
+  if (LETTERS.includes(k)) pickOpt(k);
+  else if (e.key === 'ArrowRight') navQ(Sess.cur.cur + 1);
+  else if (e.key === 'ArrowLeft') navQ(Sess.cur.cur - 1);
+});
+
+/* Simpan segera saat halaman ditutup / disembunyikan */
+function persistNow() { if (Sess.cur) { if (UI.view === 'exam' && TM.int) { const now = Date.now(); Sess.cur.usedMs += Math.min(now - TM.last, 65000); TM.last = now; } Sess.save(); } Store.flush(); }
+window.addEventListener('beforeunload', persistNow);
+window.addEventListener('pagehide', persistNow);
+document.addEventListener('visibilitychange', () => { if (document.hidden) persistNow(); else if (TM.int) tick(); });
+
+/* =====================================================================
+   18. MULAI APLIKASI
+   ===================================================================== */
+(async function boot() {
+  await Store.open();
+  const saved = await Store.get('state');
+  S = migrate(saved);
+  if (!saved || !S.seeded) { seed(); Store.schedule(); }
+  Sess.load();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  if (Sess.cur && Sess.cur.items) { UI.paused = true; UI.view = 'exam'; }   // lanjutkan ujian yang terputus (waktu dijeda)
+  render();
+})();
+
+})();
+</script>
+</body>
+</html>
