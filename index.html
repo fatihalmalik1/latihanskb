@@ -142,6 +142,8 @@ pre.code{background:var(--bg);border:1px solid var(--line);border-radius:9px;pad
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line);vertical-align:-1px;margin-right:4px}
 .legend i.d{background:var(--ok);border-color:var(--ok)} .legend i.r{background:var(--ragu);border-color:var(--ragu)}
 .only-m{display:none}
+.exam-main.one{grid-template-columns:1fr}
+#qbar{transition:width 1s linear}
 @media(max-width:860px){
   .exam-main{grid-template-columns:1fr}
   .gridpane{display:none;position:static;max-height:none}
@@ -272,7 +274,7 @@ const Store = {
       try { const tx = this.db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(val, key); tx.oncomplete = () => res(true); tx.onerror = () => res(false); } catch (e) { res(false); }
     });
   },
-  schedule() { clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 300); },
+  schedule() { clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 300); Cloud.schedule(); },
   flush() { clearTimeout(this.timer); return this.put('state', S); }
 };
 
@@ -294,16 +296,19 @@ const Sess = {          // sesi ujian aktif
   clear() { this.cur = null; try { localStorage.removeItem(this.key); } catch (e) {} }
 };
 
+const DRILL_SEC = 30;   // batas waktu default per soal drilling (detik)
+const defaultDrills = () => [10, 20, 50].map(n => ({id: 'drl-' + n, name: `Drilling ${n} soal`, n, sec: DRILL_SEC, cat: '', topic: '', src: 'all'}));
 function freshState() {
-  return {v: 1, seeded: false, settings: clone(DEFAULT_SETTINGS), questions: [], essays: [], packages: [], attempts: [], flagged: [], wrong: {}};
+  return {v: 1, seeded: false, settings: clone(DEFAULT_SETTINGS), questions: [], essays: [], packages: [], attempts: [], flagged: [], wrong: {}, del: {}, setU: 0, drills: defaultDrills()};
 }
 function migrate(s) {
   const f = freshState();
   s = Object.assign(f, s || {});
   s.settings = Object.assign(clone(DEFAULT_SETTINGS), s.settings || {});
   ['dur','skdCount','pass','skb'].forEach(k => s.settings[k] = Object.assign({}, DEFAULT_SETTINGS[k], s.settings[k] || {}));
-  ['questions','essays','packages','attempts','flagged'].forEach(k => { if (!Array.isArray(s[k])) s[k] = []; });
+  ['questions','essays','packages','attempts','flagged','drills'].forEach(k => { if (!Array.isArray(s[k])) s[k] = []; });
   if (!s.wrong || typeof s.wrong !== 'object') s.wrong = {};
+  if (!s.del || typeof s.del !== 'object') s.del = {};
   return s;
 }
 
@@ -465,8 +470,9 @@ function normMC(r) {
     if (Object.keys(weights).length !== nOpt) errs.push('Bobot 1–5 wajib diisi untuk setiap opsi TKP');
     key = '';
   } else if (!options[key]) errs.push('Kunci jawaban tidak valid');
+  const drill = r.drill === true || /^(1|ya|y|true)$/i.test(String(r.drill || ''));
   const diff = DIFFS.includes(String(r.difficulty || '').toLowerCase()) ? String(r.difficulty).toLowerCase() : 'sedang';
-  return {errs, q: {type: 'mc', cat, topic: String(r.topic || '').trim() || 'Umum', text, options, key, weights, explain: String(r.explain || '').trim(), difficulty: diff}};
+  return {errs, q: {type: 'mc', cat, topic: String(r.topic || '').trim() || 'Umum', text, options, key, weights, explain: String(r.explain || '').trim(), difficulty: diff, drill}};
 }
 
 /* Validasi soal esai. rubric: [{point, keywords:[..] | "a, b", weight}] */
@@ -591,7 +597,7 @@ const pick = (o, ...ks) => { for (const k of ks) if (o[k] !== undefined && o[k] 
 
 function csvRowToMC(o) {
   const options = {}; LETTERS.forEach(L => options[L] = pick(o, L.toLowerCase(), 'opsi_' + L.toLowerCase(), 'opsi' + L.toLowerCase()));
-  const r = {cat: pick(o, 'kategori', 'cat').toUpperCase(), topic: pick(o, 'topik', 'topic'), text: pick(o, 'soal', 'teks', 'teks_soal', 'pertanyaan'), options, key: pick(o, 'kunci', 'kunci_jawaban', 'jawaban').toUpperCase(), explain: pick(o, 'pembahasan'), difficulty: pick(o, 'kesulitan', 'tingkat').toLowerCase()};
+  const r = {cat: pick(o, 'kategori', 'cat').toUpperCase(), topic: pick(o, 'topik', 'topic'), text: pick(o, 'soal', 'teks', 'teks_soal', 'pertanyaan'), options, key: pick(o, 'kunci', 'kunci_jawaban', 'jawaban').toUpperCase(), explain: pick(o, 'pembahasan'), difficulty: pick(o, 'kesulitan', 'tingkat').toLowerCase(), drill: pick(o, 'drill', 'drilling')};
   r.weights = parseWeights(pick(o, 'bobot'), options);
   return r;
 }
@@ -604,15 +610,15 @@ function csvRowToEssay(o) {
 function dupSet(kind) { return new Set((kind === 'essay' ? S.essays : S.questions).map(q => norm(q.text))); }
 
 /* Template contoh untuk diunduh */
-const TPL_CSV_MC = 'kategori,topik,soal,A,B,C,D,E,kunci,bobot,pembahasan,kesulitan\n' +
-  'SKB,Upaya Hukum,"Tenggang waktu kasasi adalah ...",7 hari,14 hari,30 hari,40 hari,90 hari,B,,"Pasal 46 ayat (1) UU MA",sedang\n' +
-  'TWK,UUD 1945,"Negara Indonesia adalah negara ...",kekuasaan,hukum,federal,agama,kepulauan,B,,"Pasal 1 ayat (3) UUD 1945",mudah\n' +
-  'TKP,Pelayanan Publik,"Pemohon mengeluh antrean lama. Sikap Anda ...",Mengabaikan,Meminta maaf dan menjelaskan alur,Menyuruh menunggu,Menyerahkan ke atasan,Mencatat keluhan,,A=1;B=5;C=2;D=3;E=4,"Bobot tertinggi untuk empati dan informasi jelas",sedang\n';
+const TPL_CSV_MC = 'kategori,topik,soal,A,B,C,D,E,kunci,bobot,pembahasan,kesulitan,drill\n' +
+  'SKB,Upaya Hukum,"Tenggang waktu kasasi adalah ...",7 hari,14 hari,30 hari,40 hari,90 hari,B,,"Pasal 46 ayat (1) UU MA",sedang,ya\n' +
+  'TWK,UUD 1945,"Negara Indonesia adalah negara ...",kekuasaan,hukum,federal,agama,kepulauan,B,,"Pasal 1 ayat (3) UUD 1945",mudah,\n' +
+  'TKP,Pelayanan Publik,"Pemohon mengeluh antrean lama. Sikap Anda ...",Mengabaikan,Meminta maaf dan menjelaskan alur,Menyuruh menunggu,Menyerahkan ke atasan,Mencatat keluhan,,A=1;B=5;C=2;D=3;E=4,"Bobot tertinggi untuk empati dan informasi jelas",sedang,\n';
 const TPL_CSV_ES = 'topik,soal,jawaban_model,rubrik,dasar_hukum\n' +
   'Peran Komisi Yudisial,"Jelaskan wewenang Komisi Yudisial.","KY mengusulkan hakim agung ke DPR dan menjaga perilaku hakim.","Mengusulkan hakim agung::hakim agung,dpr::50||Menjaga perilaku hakim::kehormatan,perilaku hakim::50","Pasal 24B UUD 1945"\n';
 const TPL_JSON = JSON.stringify({
   questions: [
-    {cat: 'SKB', topic: 'Upaya Hukum', text: 'Tenggang waktu kasasi adalah ...', options: {A: '7 hari', B: '14 hari', C: '30 hari', D: '40 hari', E: '90 hari'}, key: 'B', explain: 'Pasal 46 ayat (1) UU MA', difficulty: 'sedang'},
+    {cat: 'SKB', topic: 'Upaya Hukum', text: 'Tenggang waktu kasasi adalah ...', options: {A: '7 hari', B: '14 hari', C: '30 hari', D: '40 hari', E: '90 hari'}, key: 'B', explain: 'Pasal 46 ayat (1) UU MA', difficulty: 'sedang', drill: true},
     {cat: 'TKP', topic: 'Pelayanan Publik', text: 'Pemohon mengeluh antrean lama. Sikap Anda ...', options: {A: 'Mengabaikan', B: 'Meminta maaf dan menjelaskan alur', C: 'Menyuruh menunggu', D: 'Menyerahkan ke atasan', E: 'Mencatat keluhan'}, weights: {A: 1, B: 5, C: 2, D: 3, E: 4}, explain: 'Bobot tertinggi untuk empati.'}
   ],
   essays: [
@@ -679,22 +685,23 @@ function resolvePackage(p) {
   return out;
 }
 
-async function startSession({title, kind, mode, pkgId = null, items, durationMin = 0}) {
+async function startSession({title, kind, mode, pkgId = null, items, durationMin = 0, drill = null, drillId = null}) {
   if (!items.length) { toast('Tidak ada soal yang cocok. Tambahkan soal di Bank Soal.'); return; }
   if (Sess.cur) {
     const ok = await ask('<h3>Ada ujian yang belum selesai</h3><p>Memulai ujian baru akan menghapus ujian yang sedang berjalan. Lanjutkan?</p>', 'Mulai baru', 'Batal', true);
     if (!ok) return;
   }
   let list = items.slice();
-  if (S.settings.shuffleQ) {                      // acak soal di dalam tiap kategori
+  if (S.settings.shuffleQ && !drill) {            // acak soal di dalam tiap kategori
     const g = {}; list.forEach(q => (g[q.type === 'essay' ? 'ESAI' : q.cat] = g[q.type === 'essay' ? 'ESAI' : q.cat] || []).push(q));
     list = Object.keys(g).sort((a, b) => CAT_ORDER[a] - CAT_ORDER[b]).flatMap(k => shuffle(g[k]));
-  } else list.sort((a, b) => CAT_ORDER[a.type === 'essay' ? 'ESAI' : a.cat] - CAT_ORDER[b.type === 'essay' ? 'ESAI' : b.cat]);
+  } else if (!drill) list.sort((a, b) => CAT_ORDER[a.type === 'essay' ? 'ESAI' : a.cat] - CAT_ORDER[b.type === 'essay' ? 'ESAI' : b.cat]);
   Sess.cur = {
     id: uid(), title, kind, mode, pkgId, startedAt: Date.now(),
     items: list.map(q => snapshot(q, S.settings.shuffleO)),
     answers: {}, doubt: {}, cur: 0,
-    durationSec: Math.round(durationMin * 60), usedMs: 0
+    durationSec: Math.round(durationMin * 60), usedMs: 0,
+    drill, drillId, qLeftMs: drill ? drill.sec * 1000 : 0, qTimes: {}      // drilling: batas waktu per soal
   };
   Sess.save(); UI.paused = false; UI.gridOpen = false;
   go('exam'); startTimer();
@@ -769,6 +776,7 @@ function attPct(a) {
   const av = essayAvg(a); return av === null ? 0 : av;
 }
 function headline(a) {
+  if (a.mode === 'drilling') { const v = Object.values(a.itemRes); return `Drilling ${v.filter(x => x.status === 'benar').length}/${v.length}`; }
   const p = [];
   if (a.skd) p.push('SKD ' + a.skd.score);
   if (a.groups.SKB) p.push('SKB ' + a.groups.SKB.score);
@@ -783,6 +791,7 @@ function finalizeSession(s) {
     id: s.id, at: Date.now(), startedAt: s.startedAt, title: s.title, kind: s.kind, mode: s.mode, pkgId: s.pkgId,
     usedSec: Math.round(s.usedMs / 1000), durationSec: s.durationSec,
     items: s.items, answers: s.answers, doubt: s.doubt,
+    drill: s.drill || null, drillId: s.drillId || null, qTimes: s.qTimes || null,
     groups: r.groups, skd: r.skd, lulus: r.lulus, itemRes: r.items, essay: r.essay
   };
   S.attempts.push(att);
@@ -831,14 +840,15 @@ function computeStats() {
    ===================================================================== */
 const ESSAY_TOPICS = ['Kedudukan dan Fungsi Mahkamah Agung','Tugas dan Wewenang Mahkamah Agung','Struktur Empat Lingkungan Peradilan','Perbedaan MA dan Mahkamah Konstitusi','Peran Komisi Yudisial','Asas Kekuasaan Kehakiman','Hukum Acara','Etika dan Kode Etik Hakim','Reformasi Peradilan'];
 const CAT_NAME = {SKB: 'SKB Analis Perkara Peradilan', TWK: 'Tes Wawasan Kebangsaan', TIU: 'Tes Intelegensia Umum', TKP: 'Tes Karakteristik Pribadi', ESAI: 'Esai Potensi Akademik'};
-const NAV = [['home','Beranda','🏠'],['packages','Paket','📦'],['practice','Latihan','✏️'],['bank','Bank Soal','📚'],['progress','Progres','📈'],['settings','Pengaturan','⚙️']];
+const NAV = [['home','Beranda','🏠'],['packages','Paket','📦'],['practice','Latihan','✏️'],['drill','Drilling','⚡'],['bank','Bank Soal','📚'],['progress','Progres','📈'],['settings','Pengaturan','⚙️']];
 
 const UI = {
   view: 'home', params: {}, paused: false, gridOpen: false, tok: 0, charts: [],
   bankTab: 'mc', bankQ: '', bankCat: '', bankTopic: '', bankLimit: 50,
   lat: {cat: 'TWK', topic: '', n: 10, diff: '', timer: 0},
-  pk: null, qd: null, ed: null,
-  imp: {tab: 'text', target: 'mc', cat: 'SKB', topic: '', diff: 'sedang', text: '', items: null}
+  pk: null, qd: null, ed: null, dd: null, bankDrill: '',
+  dr: {cat: '', topic: '', src: 'all', sec: DRILL_SEC},
+  imp: {tab: 'text', target: 'mc', cat: 'SKB', topic: '', diff: 'sedang', drill: false, text: '', items: null}
 };
 const Views = {};
 const V = {};  // fungsi pembantu per tampilan
@@ -849,7 +859,7 @@ function keepScroll(fn) { const y = window.scrollY; fn(); window.scrollTo(0, y);
 function render() {
   const exam = UI.view === 'exam';
   $('#topbar').classList.toggle('hide', exam);
-  const base = ({pkgform: 'packages', qform: 'bank', eform: 'bank', import: 'bank', result: 'progress', review: 'progress'})[UI.view] || UI.view;
+  const base = ({drillform: 'drill', pkgform: 'packages', qform: 'bank', eform: 'bank', import: 'bank', result: 'progress', review: 'progress'})[UI.view] || UI.view;
   $('#nav').innerHTML = NAV.map(([k, l, i]) => `<button data-act="nav" data-v="${k}" class="${base === k ? 'on' : ''}"><span class="ic">${i}</span>${l}</button>`).join('');
   UI.charts.forEach(c => { try { c.destroy(); } catch (e) {} }); UI.charts = [];
   $('#app').innerHTML = (Views[UI.view] || Views.home)();
@@ -888,6 +898,7 @@ Views.home = () => {
     <div class="stat"><b>${st.streak} 🔥</b><span>Streak hari latihan</span></div>
     <div class="stat"><b>${st.tryouts}</b><span>Tryout selesai</span></div>
   </div>
+  <div class="card"><h2>⚡ Drilling cepat</h2><p class="mut">Tiap soal dibatasi ${UI.dr.sec} detik.</p><div class="row">${[10, 20, 50].map(n => `<button class="btn pri" data-act="start-drill-quick" data-n="${n}">${n} soal</button>`).join('')}<button class="btn" data-act="nav" data-v="drill">Pengaturan drilling</button></div></div>
   <div class="card"><h2>Mulai cepat</h2>
     <div class="row">${S.packages.slice(0, 6).map(p => `<button class="btn pri" data-act="start-pkg" data-id="${p.id}">▶ ${esc(trunc(p.name, 34))}</button>`).join('') || '<span class="mut">Belum ada paket. Buat di menu Paket.</span>'}</div>
   </div>
@@ -996,12 +1007,12 @@ function startRemedial(w) {
 V.bankList = () => {
   const q = norm(UI.bankQ);
   let list;
-  if (UI.bankTab === 'mc') list = S.questions.filter(x => (!UI.bankCat || x.cat === UI.bankCat) && (!UI.bankTopic || x.topic === UI.bankTopic) && (!q || norm(x.text + ' ' + x.topic).includes(q)));
+  if (UI.bankTab === 'mc') list = S.questions.filter(x => (!UI.bankDrill || x.drill) && (!UI.bankCat || x.cat === UI.bankCat) && (!UI.bankTopic || x.topic === UI.bankTopic) && (!q || norm(x.text + ' ' + x.topic).includes(q)));
   else list = S.essays.filter(x => (!UI.bankTopic || x.topic === UI.bankTopic) && (!q || norm(x.text + ' ' + x.topic).includes(q)));
   const shown = list.slice(0, UI.bankLimit);
   if (!list.length) return '<p class="mut">Tidak ada soal yang cocok.</p>';
   return `<p class="hint">${list.length} soal ditemukan.</p><div class="tw"><table><thead><tr><th>Kategori/Topik</th><th>Soal</th><th></th></tr></thead><tbody>${shown.map(x => `<tr>
-    <td>${catBadge(x.type === 'essay' ? 'ESAI' : x.cat)}${sampleBadge(x)}<br><small>${esc(x.topic)}</small></td>
+    <td>${catBadge(x.type === 'essay' ? 'ESAI' : x.cat)}${sampleBadge(x)}${x.drill ? ' <span class="badge warn">⚡drilling</span>' : ''}<br><small>${esc(x.topic)}</small></td>
     <td>${esc(trunc(x.text, 150))}<br><small class="mut">${x.type === 'essay' ? x.rubric.length + ' poin rubrik' : (x.cat === 'TKP' ? 'TKP bobot 1–5' : 'Kunci: ' + x.key) + ' · ' + x.difficulty}</small></td>
     <td style="white-space:nowrap"><button class="btn sm" data-act="edit-q" data-id="${x.id}">Edit</button> <button class="btn sm danger" data-act="del-q" data-id="${x.id}">Hapus</button></td></tr>`).join('')}</tbody></table></div>
     ${list.length > shown.length ? `<button class="btn" style="margin-top:10px" data-act="more">Tampilkan lebih banyak</button>` : ''}`;
@@ -1013,10 +1024,11 @@ Views.bank = () => `
   <div class="card"><div class="grid3">
     <div><label>Cari</label><input type="search" id="bank-q" placeholder="Cari teks soal / topik…" value="${esc(UI.bankQ)}"></div>
     ${UI.bankTab === 'mc' ? `<div><label>Kategori</label><select id="bank-cat"><option value="">Semua</option>${opts(CATS, UI.bankCat)}</select></div>` : '<div></div>'}
+    ${UI.bankTab === 'mc' ? `<div><label>Sumber</label><select id="bank-drill">${opts([['', 'Semua soal'], ['1', 'Hanya soal drilling']], UI.bankDrill)}</select></div>` : ''}
     <div><label>Topik</label><select id="bank-topic"><option value="">Semua</option>${opts(topicsFor(UI.bankTab === 'mc' ? UI.bankCat : 'ESAI'), UI.bankTopic)}</select></div>
   </div><div id="bank-list" style="margin-top:12px">${V.bankList()}</div></div>`;
 
-function newQd(cat = 'SKB') { return {id: null, sample: false, cat, topic: '', text: '', options: {A: '', B: '', C: '', D: '', E: ''}, key: 'A', weights: {A: 1, B: 2, C: 3, D: 4, E: 5}, explain: '', difficulty: 'sedang'}; }
+function newQd(cat = 'SKB') { return {id: null, sample: false, drill: false, cat, topic: '', text: '', options: {A: '', B: '', C: '', D: '', E: ''}, key: 'A', weights: {A: 1, B: 2, C: 3, D: 4, E: 5}, explain: '', difficulty: 'sedang'}; }
 Views.qform = () => {
   const q = UI.qd, tkpMode = q.cat === 'TKP';
   return `${topicList()}<h1>${q.id ? 'Edit' : 'Tambah'} soal pilihan ganda</h1><div class="card">
@@ -1027,6 +1039,7 @@ Views.qform = () => {
     <label>Opsi jawaban ${tkpMode ? '(isi bobot 1–5 di kotak kecil)' : '(pilih kunci dengan tombol bulat)'}</label>
     ${LETTERS.map(L => `<div class="opt-row"><b>${L}</b><input type="text" data-bind="qd.options.${L}" value="${esc(q.options[L])}">
       ${tkpMode ? `<input type="number" min="1" max="5" title="Bobot" data-bind="qd.weights.${L}" value="${esc(q.weights[L])}">` : `<input type="radio" name="key" style="width:20px;height:20px" data-bind="qd.key" value="${L}" ${q.key === L ? 'checked' : ''}>`}</div>`).join('')}
+    <label class="chk"><input type="checkbox" data-bind="qd.drill" ${q.drill ? 'checked' : ''}><span>⚡ Masukkan ke bank drilling<br><small class="mut">Soal tetap ada di bank soal biasa; tanda ini membuatnya bisa dipilih lewat sumber "Hanya soal drilling".</small></span></label>
     <label>Pembahasan (boleh mencantumkan dasar hukum)</label><textarea data-bind="qd.explain">${esc(q.explain)}</textarea>
     <div class="row" style="margin-top:12px"><button class="btn pri" data-act="save-q">Simpan</button><button class="btn" data-act="nav" data-v="bank">Batal</button></div></div>`;
 };
@@ -1052,6 +1065,7 @@ Views.eform = () => {
 function prepImport(list) {          // list: [{kind, raw}] -> tambahkan hasil validasi & deteksi duplikat
   const seen = {mc: dupSet('mc'), essay: dupSet('essay')};
   UI.imp.items = list.map(x => {
+    if (x.kind === 'mc' && UI.imp.drill) x.raw.drill = true;
     const n = x.kind === 'essay' ? normEssay(x.raw) : normMC(x.raw);
     const key = norm(n.q.text); let dup = false;
     if (key) { dup = seen[x.kind].has(key); seen[x.kind].add(key); }
@@ -1081,6 +1095,7 @@ Views.import = () => {
     <div class="grid3">${I.target === 'mc' ? `<div><label>Kategori bawaan</label><select data-bind="imp.cat">${opts(CATS, I.cat)}</select></div>` : '<div></div>'}
       <div><label>Topik bawaan</label><input type="text" list="topics" data-bind="imp.topic" value="${esc(I.topic)}"></div>
       ${I.target === 'mc' ? `<div><label>Kesulitan bawaan</label><select data-bind="imp.diff">${opts(DIFFS, I.diff)}</select></div>` : ''}</div>
+    ${I.target === 'mc' ? `<label class="chk"><input type="checkbox" data-bind="imp.drill" ${I.drill ? 'checked' : ''}><span>⚡ Tandai semua soal yang diimpor sebagai soal drilling</span></label>` : ''}
     ${I.tab === 'text' ? `${fmt}<textarea style="min-height:240px;font-family:ui-monospace,Menlo,monospace;font-size:.85rem" data-bind="imp.text" placeholder="Tempel soal di sini…">${esc(I.text)}</textarea>
       <div class="row" style="margin-top:10px"><button class="btn pri" data-act="imp-parse">Pratinjau</button><button class="btn" data-act="imp-example">Isi contoh format</button></div>`
     : `<p class="hint">CSV/JSON akan dibaca langsung. File .docx dibaca sebagai teks (memakai mammoth.js, perlu internet saat pertama dipakai) lalu diparsing seperti tempel teks — satu soal per nomor, opsi di baris terpisah.</p>
@@ -1107,7 +1122,7 @@ async function importFile(file) {
       const arr = Array.isArray(d) ? d : [...(d.questions || []), ...(d.essays || [])];
       arr.forEach(r => {
         if (r.type === 'essay' || Array.isArray(r.rubric)) list.push({kind: 'essay', raw: {topic: r.topic || r.topik, text: r.text || r.soal, model: r.model || r.jawaban, rubric: r.rubric, legal: r.legal || r.dasar_hukum}});
-        else list.push({kind: 'mc', raw: {cat: r.cat || r.kategori, topic: r.topic || r.topik, text: r.text || r.soal, options: r.options || r.opsi, key: r.key || r.kunci, weights: r.weights || r.bobot, explain: r.explain || r.pembahasan, difficulty: r.difficulty || r.kesulitan}});
+        else list.push({kind: 'mc', raw: {cat: r.cat || r.kategori, topic: r.topic || r.topik, text: r.text || r.soal, options: r.options || r.opsi, key: r.key || r.kunci, weights: r.weights || r.bobot, explain: r.explain || r.pembahasan, difficulty: r.difficulty || r.kesulitan, drill: r.drill}});
       });
       prepImport(list);
     } else if (name.endsWith('.csv')) {
@@ -1142,7 +1157,7 @@ function impSave() {
 Views.exam = () => {
   const s = Sess.cur;
   if (!s) return emptyState('Tidak ada ujian yang sedang berjalan.', '<button class="btn pri" data-act="nav" data-v="home">Ke beranda</button>');
-  const it = s.items[s.cur], n = s.items.length, last = s.cur === n - 1, ans = s.answers[it.id], dbt = !!s.doubt[it.id];
+  const it = s.items[s.cur], n = s.items.length, last = s.cur === n - 1, ans = s.answers[it.id], dbt = !!s.doubt[it.id], dr = !!s.drill;
   const cellCls = (x, i) => {
     const a = s.answers[x.id], done = x.type === 'essay' ? (a || '').trim() : a;
     return 'qn' + (s.doubt[x.id] ? ' doubt' : done ? ' done' : '') + (i === s.cur ? ' cur' : '');
@@ -1156,22 +1171,23 @@ Views.exam = () => {
   return `
   <div class="exam-top"><div class="t"><b>${esc(s.title)}</b><small>Soal ${s.cur + 1} dari ${n} · ${itemCat(it)} · terjawab ${answered(s)}/${n}</small></div>
     <div class="timer" id="timer">--:--</div><button class="btn" data-act="finish">Selesai</button></div>
-  <div class="exam-main">
+  ${dr ? '<div class="bar" style="margin:-6px 0 12px"><i id="qbar" class="warn" style="width:100%"></i></div>' : ''}
+  <div class="exam-main${dr ? ' one' : ''}">
     <section class="qpane">
       <div class="row">${catBadge(itemCat(it))} <small class="mut">${esc(it.topic)}</small>${dbt ? ' <span class="badge warn">Ragu-ragu</span>' : ''}</div>
       <div class="qtext">${esc(it.text)}</div>
       ${body}
-      <div class="navrow">
+      ${dr ? `<div class="navrow"><span class="hint">Pilih jawaban untuk lanjut otomatis · waktu habis = kosong</span><span class="sp"></span><button class="btn" data-act="drill-skip">${last ? 'Lewati &amp; selesai' : 'Lewati →'}</button></div>` : `<div class="navrow">
         <button class="btn" data-act="prev" ${s.cur === 0 ? 'disabled' : ''}>← Sebelumnya</button>
         <button class="btn ragu${dbt ? ' on' : ''}" data-act="doubt">${dbt ? '✓ Ragu-ragu' : 'Ragu-ragu'}</button>
         <span class="sp"></span>
         <button class="btn only-m" data-act="grid">☰ Nomor</button>
         ${last ? '<button class="btn pri" data-act="finish">Selesai ✔</button>' : '<button class="btn pri" data-act="next">Selanjutnya →</button>'}
-      </div>
+      </div>`}
     </section>
-    <aside class="gridpane${UI.gridOpen ? ' show' : ''}"><h3>Daftar soal</h3>
+    ${dr ? '' : `<aside class="gridpane${UI.gridOpen ? ' show' : ''}"><h3>Daftar soal</h3>
       <div class="legend"><span><i></i>Belum</span><span><i class="d"></i>Dijawab</span><span><i class="r"></i>Ragu-ragu</span></div>
-      <div class="qgrid">${grid}</div></aside>
+      <div class="qgrid">${grid}</div></aside>`}
   </div>
   ${UI.paused ? `<div class="overlay"><div class="mbox"><h3>Lanjutkan ujian</h3><p>Jawaban dan sisa waktu Anda tersimpan. Waktu dijeda selama halaman ditutup dan akan berjalan lagi setelah Anda menekan tombol di bawah.</p>
     <div class="mrow"><button class="btn pri" data-act="unpause">Lanjutkan ujian</button></div></div></div>` : ''}`;
@@ -1183,13 +1199,16 @@ function startTimer() { stopTimer(); TM.last = Date.now(); TM.n = 0; TM.int = se
 function stopTimer() { clearInterval(TM.int); TM.int = null; }
 function tick() {
   const s = Sess.cur; if (!s) return stopTimer();
-  const now = Date.now(); s.usedMs += Math.min(now - TM.last, 65000); TM.last = now;
+  const now = Date.now(), dt = Math.min(now - TM.last, 65000); s.usedMs += dt; TM.last = now;
+  if (s.drill && !UI.paused) { const it = s.items[s.cur]; s.qLeftMs -= dt; s.qTimes[it.id] = (s.qTimes[it.id] || 0) + dt; }
   renderTimer();
   if (++TM.n % 5 === 0 || TM.dirty) { Sess.save(); TM.dirty = false; }
   if (s.durationSec && s.usedMs >= s.durationSec * 1000) finishExam(true);
+  else if (s.drill && s.qLeftMs <= 0 && !_finishing) drillNext();
 }
 function renderTimer() {
   const el = $('#timer'), s = Sess.cur; if (!el || !s) return;
+  if (s.drill) { const left = Math.max(0, s.qLeftMs / 1000); el.textContent = Math.ceil(left) + ' dtk'; el.classList.toggle('low', left <= 5); const bar = $('#qbar'); if (bar) bar.style.width = (left / s.drill.sec * 100) + '%'; return; }
   if (s.durationSec) { const rem = Math.ceil(s.durationSec - s.usedMs / 1000); el.textContent = fmtTime(rem); el.classList.toggle('low', rem <= 300); }
   else el.textContent = '⏱ ' + fmtTime(s.usedMs / 1000);
 }
@@ -1199,6 +1218,12 @@ function navQ(i) { const s = Sess.cur; UI.tok++; s.cur = Math.max(0, Math.min(s.
 function pickOpt(L) {
   const s = Sess.cur, it = s.items[s.cur]; if (!s || it.type !== 'mc' || !it.options[L]) return;
   const tok = ++UI.tok;
+  if (s.drill) {                                  // drilling: simpan lalu langsung pindah, tanpa batal/kembali
+    s.answers[it.id] = L; Sess.save(); keepScroll(render);
+    const idx = s.cur;
+    setTimeout(() => { if (UI.tok === tok && Sess.cur === s && s.cur === idx && UI.view === 'exam' && !UI.paused) drillNext(); }, 300);
+    return;
+  }
   if (s.answers[it.id] === L) { delete s.answers[it.id]; Sess.save(); keepScroll(render); return; }   // klik lagi = batal, tanpa auto-lanjut
   s.answers[it.id] = L; Sess.save(); keepScroll(render);
   if (S.settings.autoNext && s.cur < s.items.length - 1) {                                           // auto-lanjut ±300 ms
@@ -1207,6 +1232,11 @@ function pickOpt(L) {
   }
 }
 function toggleDoubt() { const s = Sess.cur, id = s.items[s.cur].id; UI.tok++; if (s.doubt[id]) delete s.doubt[id]; else s.doubt[id] = true; Sess.save(); keepScroll(render); }
+function drillNext() {
+  const s = Sess.cur; if (!s || !s.drill) return;
+  if (s.cur >= s.items.length - 1) { finishExam('drill'); return; }
+  UI.tok++; s.cur++; s.qLeftMs = s.drill.sec * 1000; Sess.save(); render(); window.scrollTo(0, 0);
+}
 let _finishing = false;
 async function finishExam(auto) {
   const s = Sess.cur; if (!s || _finishing) return;
@@ -1220,7 +1250,7 @@ async function finishExam(auto) {
     stopTimer();
     const att = finalizeSession(s);
     Sess.clear(); await Store.flush();
-    if (auto) toast('Waktu habis — ujian dikumpulkan otomatis.');
+    if (auto === true) toast('Waktu habis — ujian dikumpulkan otomatis.');
     go('result', {id: att.id});
   } finally { _finishing = false; }
 }
@@ -1251,6 +1281,7 @@ Views.result = () => {
   ${eids.length ? `<div class="card"><h3>Esai (dinilai terpisah, tidak masuk total SKD/SKB)</h3>
     <div class="score-big">${av}<small class="mut" style="font-size:1rem"> / 100</small></div><p class="hint">Skor otomatis hanya perkiraan berdasarkan kata kunci rubrik. Buka pembahasan untuk menilai mandiri.</p>
     ${a.items.filter(i => i.type === 'essay').map(i => `<div class="row sb" style="border-top:1px solid var(--line);padding:8px 0"><span>${esc(trunc(i.text, 90))}</span><span><b>${essayFinal(a, i.id)}</b> ${a.essay[i.id].self ? '<span class="badge ok">mandiri</span>' : '<span class="badge gray">otomatis</span>'}</span></div>`).join('')}</div>` : ''}
+  ${a.drill ? (() => { const v = Object.values(a.itemRes), ts = Object.values(a.qTimes || {}); return `<div class="card"><h3>⚡ Drilling</h3><p>Batas <b>${a.drill.sec} dtk</b>/soal · rata-rata waktu <b>${ts.length ? (sum(ts) / ts.length / 1000).toFixed(1) : '–'} dtk</b> · kosong/habis waktu <b>${v.filter(x => x.status === 'kosong').length}</b> · akurasi <b>${v.length ? Math.round(v.filter(x => x.status === 'benar').length / v.length * 100) : 0}%</b></p></div>`; })() : ''}
   <div class="row"><button class="btn pri" data-act="review" data-id="${a.id}">Lihat pembahasan</button>
     ${a.pkgId && S.packages.some(p => p.id === a.pkgId) ? `<button class="btn" data-act="start-pkg" data-id="${a.pkgId}">Ulangi paket</button>` : ''}
     <button class="btn" data-act="nav" data-v="progress">Progres</button><button class="btn" data-act="nav" data-v="home">Beranda</button></div>`;
@@ -1279,7 +1310,7 @@ V.mcReview = (a, it, i) => {
       const isKey = !tkpQ && L === it.key, isAns = ans === L;
       return `<div class="rev-opt${isKey ? ' key' : isAns ? ' wrong' : ''}"><b>${L}.</b><span>${esc(it.options[L])}${isAns ? ' <small>← jawaban Anda</small>' : ''}${isKey ? ' <small>✔ kunci</small>' : ''}${tkpQ ? ` <span class="badge ${it.weights[L] >= 4 ? 'ok' : 'gray'}">bobot ${it.weights[L]}</span>` : ''}</span></div>`;
     }).join('')}
-    <p class="mut">${tkpQ ? `Poin Anda: <b>${ir.pts}</b> dari ${ir.max}` : `Jawaban Anda: <b>${ans || '–'}</b> · Kunci: <b>${it.key}</b>`}</p>
+    <p class="mut">${tkpQ ? `Poin Anda: <b>${ir.pts}</b> dari ${ir.max}` : `Jawaban Anda: <b>${ans || '–'}</b> · Kunci: <b>${it.key}</b>`}${a.qTimes && a.qTimes[it.id] !== undefined ? ` · waktu ${(a.qTimes[it.id] / 1000).toFixed(1)} dtk` : ''}</p>
     ${it.explain ? `<div class="expl"><b>Pembahasan</b><br>${esc(it.explain)}</div>` : '<p class="hint">Belum ada pembahasan.</p>'}
     ${it.srcId ? `<div style="margin-top:10px"><button class="btn sm${flagged ? ' pri' : ''}" data-act="flag" data-src="${it.srcId}">${flagged ? '★ Ditandai untuk dipelajari ulang' : '☆ Tandai untuk dipelajari ulang'}</button></div>` : ''}</div>`;
 };
@@ -1296,6 +1327,172 @@ V.essayReview = (a, it, i) => {
     <div class="row sb" style="margin-top:10px"><div>Skor dari centangan: <b class="es-live">${essaySelfScore(it, checked)}</b> / 100</div><button class="btn pri" data-act="essay-save" data-id="${it.id}">Simpan penilaian mandiri</button></div>
     ${it.legal ? `<div class="expl"><b>Dasar hukum</b><br>${esc(it.legal)}</div>` : ''}</div>`;
 };
+
+/* =====================================================================
+   19. DRILLING — soal cepat dengan batas waktu per soal
+   ===================================================================== */
+const drillPool = c => S.questions.filter(q => (!c.cat || q.cat === c.cat) && (!c.topic || q.topic === c.topic) && (c.src !== 'drill' || q.drill));
+function startDrill(cfg) {
+  const pool = drillPool(cfg);
+  if (!pool.length) return toast('Belum ada soal yang cocok. Tambahkan soal drilling atau ubah filter.');
+  const n = Math.max(1, Number(cfg.n) || 10);
+  if (pool.length < n) toast(`Hanya ${pool.length} soal tersedia.`);
+  startSession({title: cfg.title || `Drilling ${n} soal`, kind: 'DRILLING', mode: 'drilling', drillId: cfg.id || null,
+    items: shuffle(pool).slice(0, n), durationMin: 0, drill: {sec: Math.max(5, Number(cfg.sec) || DRILL_SEC)}});
+}
+const drillFilters = (b, D) => `
+  <div><label>Kategori</label><select data-bind="${b}.cat" data-rerender="resetdr">${opts([['', 'Semua kategori'], ...CATS], D.cat)}</select></div>
+  <div><label>Topik</label><select data-bind="${b}.topic" data-rerender="1"><option value="">Semua topik</option>${opts(topicsFor(D.cat), D.topic)}</select></div>
+  <div><label>Sumber soal</label><select data-bind="${b}.src" data-rerender="1">${opts([['all', 'Semua bank soal'], ['drill', 'Hanya soal drilling']], D.src)}</select></div>
+  <div><label>Batas waktu per soal (detik)</label><input type="number" min="5" data-bind="${b}.sec" value="${esc(D.sec)}"></div>`;
+Views.drill = () => {
+  const D = UI.dr, pool = drillPool(D), nD = S.questions.filter(q => q.drill).length;
+  return `<h1>⚡ Drilling soal</h1>
+  <p class="mut">Latihan cepat: setiap soal punya batas waktu. Jika waktu habis, otomatis pindah ke soal berikutnya (jawaban kosong). Setelah memilih jawaban langsung lanjut, dan tidak bisa kembali ke soal sebelumnya. Pintasan keyboard: tombol A–E.</p>
+  <div class="card"><h2>Mulai cepat</h2><div class="grid2">${drillFilters('dr', D)}</div>
+    <div class="row" style="margin-top:12px">${[10, 20, 50].map(n => `<button class="btn pri" data-act="start-drill-quick" data-n="${n}" ${pool.length ? '' : 'disabled'}>${n} soal</button>`).join('')}
+    <span class="mut">${pool.length} soal tersedia · ${esc(D.sec)} detik/soal</span></div></div>
+  <div class="card"><div class="row sb"><h2>Paket drilling</h2><button class="btn pri" data-act="new-drill">+ Paket drilling</button></div>
+    <div class="cards">${S.drills.map(x => {
+      const at = S.attempts.filter(a => a.drillId === x.id), best = at.reduce((m, a) => { const v = Object.values(a.itemRes), r = v.length ? v.filter(i => i.status === 'benar').length / v.length : 0; return Math.max(m, r); }, 0);
+      return `<div class="card"><h3>${esc(x.name)}</h3>
+        <p class="mut">${x.n} soal · ${x.sec} dtk/soal · ${x.cat || 'semua kategori'}${x.topic ? ' · ' + esc(x.topic) : ''} · ${x.src === 'drill' ? 'soal drilling' : 'semua bank'}</p>
+        <p>${at.length ? `<span class="badge ok">${at.length}× dikerjakan</span> akurasi terbaik <b>${Math.round(best * 100)}%</b>` : '<span class="badge gray">Belum pernah</span>'}</p>
+        <div class="row"><button class="btn pri" data-act="start-drill" data-id="${x.id}">Mulai</button><button class="btn sm" data-act="edit-drill" data-id="${x.id}">Edit</button><button class="btn sm danger" data-act="del-drill" data-id="${x.id}">Hapus</button></div></div>`;
+    }).join('') || '<p class="mut">Belum ada paket drilling.</p>'}</div></div>
+  <div class="card"><h2>Soal drilling (${nD})</h2>
+    <p class="mut">Tambah soal khusus drilling (tetap tersimpan di bank soal dengan tanda ⚡). Soal bank biasa juga bisa dipakai dengan memilih sumber "Semua bank soal".</p>
+    <div class="row"><button class="btn" data-act="new-drill-q">+ Tambah soal drilling</button><button class="btn" data-act="imp-drill">Tempel / impor soal drilling</button><button class="btn" data-act="drill-bank">Lihat soal drilling</button></div></div>`;
+};
+Views.drillform = () => {
+  const d = UI.dd;
+  return `<h1>${d.id ? 'Edit' : 'Buat'} paket drilling</h1><div class="card">
+    <label>Nama paket</label><input type="text" data-bind="dd.name" value="${esc(d.name)}" placeholder="mis. Drilling TWK 20 soal">
+    <div class="grid2"><div><label>Jumlah soal (pilihan cepat: 10 / 20 / 50)</label>
+      <div class="row"><input type="number" min="1" style="flex:1" data-bind="dd.n" value="${esc(d.n)}">${[10, 20, 50].map(n => `<button class="btn sm" data-act="dd-n" data-n="${n}">${n}</button>`).join('')}</div></div>
+      ${drillFilters('dd', d)}</div>
+    <div class="row" style="margin-top:12px"><button class="btn pri" data-act="save-drill">Simpan</button><button class="btn" data-act="nav" data-v="drill">Batal</button></div></div>`;
+};
+
+/* =====================================================================
+   16b. SINKRONISASI CLOUD (opsional) — Firebase Auth (Google) + Firestore
+        Tanpa konfigurasi, aplikasi tetap 100% offline/lokal.
+        Strategi: tarik data cloud -> gabungkan (merge) dengan data lokal -> dorong hasilnya.
+        Penghapusan dicatat sebagai "nisan" (S.del) agar tidak hidup kembali.
+   ===================================================================== */
+const tomb = ids => { S.del = S.del || {}; const t = Date.now(); ids.forEach(id => S.del[id] = t); };
+
+/* Menyusun ulang daftar soal salah dari riwayat (deterministik) */
+function rebuildWrong(attempts) {
+  const w = {};
+  [...attempts].sort((a, b) => a.at - b.at).forEach(a => a.items.forEach(it => {
+    if (it.type !== 'mc' || !it.srcId || !a.itemRes[it.id]) return;
+    const st = a.itemRes[it.id].status;
+    if (st === 'salah') w[it.srcId] = {n: ((w[it.srcId] || {}).n || 0) + 1, at: a.at};
+    else if (st === 'benar') delete w[it.srcId];
+  }));
+  return w;
+}
+/* Gabungkan dua state: union berdasarkan id, yang lebih baru (u) menang, nisan menghapus */
+function mergeStates(L, R) {
+  const out = migrate(clone(L));
+  const del = Object.assign({}, R.del || {}, L.del || {});
+  out.del = del;
+  ['questions', 'essays', 'packages', 'drills'].forEach(k => {
+    const m = new Map();
+    [...(R[k] || []), ...(L[k] || [])].forEach(x => { const o = m.get(x.id); if (!o || (x.u || 0) >= (o.u || 0)) m.set(x.id, x); });
+    out[k] = [...m.values()].filter(x => !del[x.id]);
+  });
+  const am = new Map();
+  [...(R.attempts || []), ...(L.attempts || [])].forEach(x => { const o = am.get(x.id); if (!o || (x.u || x.at || 0) >= (o.u || o.at || 0)) am.set(x.id, x); });
+  out.attempts = [...am.values()].filter(x => !del[x.id]).sort((a, b) => a.at - b.at);
+  out.flagged = [...new Set([...(L.flagged || []), ...(R.flagged || [])])].filter(id => !del[id]);
+  out.wrong = rebuildWrong(out.attempts);
+  Object.keys(out.wrong).forEach(id => { if (del[id]) delete out.wrong[id]; });
+  if ((R.setU || 0) > (L.setU || 0)) { out.settings = migrate({settings: R.settings}).settings; out.setU = R.setU; }
+  out.seeded = !!(L.seeded || R.seeded);
+  return out;
+}
+
+function parseFbCfg(t) {
+  const o = {}; let m; const re = /["']?([A-Za-z]+)["']?\s*:\s*["']([^"']+)["']/g;
+  while ((m = re.exec(t))) o[m[1]] = m[2];
+  if (!o.apiKey || !o.projectId || !o.appId) return null;
+  if (!o.authDomain) o.authDomain = o.projectId + '.firebaseapp.com';
+  return o;
+}
+
+const Cloud = {
+  cfg: null, user: null, msg: '', last: null, busy: false, t: null, M: null, ready: false,
+  setCfg(c) { this.cfg = c; try { c ? localStorage.setItem('cat:fbcfg', JSON.stringify(c)) : localStorage.removeItem('cat:fbcfg'); } catch (e) {} },
+  async init() {
+    try { this.cfg = JSON.parse(localStorage.getItem('cat:fbcfg')); } catch (e) { this.cfg = null; }
+    if (!this.cfg) return;
+    try {
+      const M = window.__fbMock || await (async () => {
+        const base = 'https://www.gstatic.com/firebasejs/10.12.2/';
+        const [A, Au, F] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
+        return {A, Au, F};
+      })();
+      this.M = M;
+      const app = M.A.initializeApp(this.cfg);
+      this.auth = M.Au.getAuth(app); this.db = M.F.getFirestore(app);
+      this.ready = true; this.msg = 'Belum masuk';
+      M.Au.onAuthStateChanged(this.auth, u => { this.user = u; this.msg = u ? '' : 'Belum masuk'; this.refresh(); if (u) this.sync(); });
+    } catch (e) { this.msg = 'Gagal memuat Firebase (perlu internet / konfigurasi salah).'; }
+    this.refresh();
+  },
+  refresh() { if (UI.view === 'settings' && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) keepScroll(render); },
+  async login() {
+    if (!this.ready) return toast('Firebase belum siap. Periksa konfigurasi & koneksi internet.');
+    try { await this.M.Au.signInWithPopup(this.auth, new this.M.Au.GoogleAuthProvider()); }
+    catch (e) { toast('Gagal masuk: ' + (e.code || e.message)); }
+  },
+  async logout() { try { await this.M.Au.signOut(this.auth); } catch (e) {} this.user = null; this.msg = 'Belum masuk'; render(); },
+  schedule() { if (!this.user) return; clearTimeout(this.t); this.t = setTimeout(() => this.sync(), 4000); },
+  ref(name) { return this.M.F.doc(this.db, 'users', this.user.uid, 'sync', name); },
+  async pull() {
+    const F = this.M.F, m = await F.getDoc(this.ref('meta'));
+    if (!m.exists()) return null;
+    const {rev, n} = m.data(); let str = '';
+    for (let i = 0; i < n; i++) { const c = await F.getDoc(this.ref(`r${rev}_${i}`)); if (!c.exists()) throw new Error('data cloud tidak lengkap'); str += c.data().d; }
+    return JSON.parse(str);
+  },
+  async push(str) {
+    const F = this.M.F, SZ = 250000, parts = [];
+    for (let i = 0; i < str.length;) {                    // potong per ±250 ribu karakter (batas dokumen Firestore 1 MB)
+      let e = Math.min(str.length, i + SZ);
+      const c = str.charCodeAt(e - 1); if (e < str.length && c >= 0xD800 && c <= 0xDBFF) e--;
+      parts.push(str.slice(i, e)); i = e;
+    }
+    const rev = Date.now();
+    for (let i = 0; i < parts.length; i++) await F.setDoc(this.ref(`r${rev}_${i}`), {d: parts[i]});
+    await F.setDoc(this.ref('meta'), {rev, n: parts.length, at: Date.now()});   // meta ditulis terakhir = commit
+    const snap = await F.getDocs(F.collection(this.db, 'users', this.user.uid, 'sync'));
+    for (const d of snap.docs) if (d.id !== 'meta' && !d.id.startsWith('r' + rev + '_')) await F.deleteDoc(d.ref);
+  },
+  async sync(manual) {
+    if (!this.user || this.busy) return;
+    this.busy = true; this.msg = 'Menyinkronkan…'; this.refresh();
+    try {
+      const remote = await this.pull();
+      let changed = false;
+      if (remote) {
+        const before = JSON.stringify(S);
+        S = mergeStates(S, migrate(remote));
+        changed = JSON.stringify(S) !== before;
+        await Store.flush();
+      }
+      const str = JSON.stringify(S);
+      if (!remote || JSON.stringify(migrate(remote)) !== str) await this.push(str);
+      this.last = Date.now(); this.msg = 'Tersinkron ' + new Date(this.last).toLocaleTimeString('id-ID');
+      if (manual) toast('Sinkronisasi selesai.');
+      if (changed && !['exam', 'qform', 'eform', 'pkgform', 'import'].includes(UI.view) && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) keepScroll(render);
+    } catch (e) { this.msg = 'Gagal sinkron: ' + (e.code || e.message); if (manual) toast(this.msg); }
+    finally { this.busy = false; this.refresh(); }
+  }
+};
+window.__catTest = {mergeStates, Cloud, getS: () => S};   // dipakai untuk pengujian
 
 /* =====================================================================
    15. PROGRES / DASHBOARD
@@ -1409,6 +1606,28 @@ Views.settings = () => {
     <div class="row"><button class="btn pri" data-act="export">⬇ Ekspor semua data (JSON)</button>
       <label class="btn" style="margin:0">⬆ Impor &amp; ganti semua<input type="file" accept=".json" data-restore="replace" class="hide"></label>
       <label class="btn" style="margin:0">⬆ Impor &amp; gabungkan<input type="file" accept=".json" data-restore="merge" class="hide"></label></div></div>
+  <div class="card"><h2>Sinkronisasi cloud (opsional)</h2>
+    ${Cloud.user ? `<p>Masuk sebagai <b>${esc(Cloud.user.email || Cloud.user.uid)}</b>.<br><small class="mut">${esc(Cloud.msg)}</small></p>
+      <div class="row"><button class="btn pri" data-act="cloud-sync" ${Cloud.busy ? 'disabled' : ''}>🔄 Sinkron sekarang</button><button class="btn" data-act="cloud-logout">Keluar</button><button class="btn danger" data-act="cloud-clear">Lepas konfigurasi</button></div>
+      <p class="hint">Perubahan disinkronkan otomatis beberapa detik setelah disimpan dan saat aplikasi dibuka kembali. Sesi ujian yang sedang berjalan tetap lokal.</p>`
+    : Cloud.cfg ? `<p class="mut">${esc(Cloud.msg || 'Memuat…')}</p><div class="row"><button class="btn pri" data-act="cloud-login">Masuk dengan Google</button><button class="btn danger" data-act="cloud-clear">Lepas konfigurasi</button></div>`
+    : `<p class="mut">Simpan data ke database Firebase gratis agar HP dan laptop sinkron. Tanpa ini, data tetap tersimpan lokal di browser.</p>
+      <details><summary><b>Cara menyiapkan Firebase (sekali saja)</b></summary><ol>
+        <li>Buka <b>console.firebase.google.com</b> → <i>Add project</i> (Google Analytics boleh dimatikan).</li>
+        <li><i>Build → Authentication → Get started → Sign-in method → Google → Enable</i>.</li>
+        <li><i>Authentication → Settings → Authorized domains → Add domain</i>: isi <code>username.github.io</code> (username GitHub Anda).</li>
+        <li><i>Build → Firestore Database → Create database</i> (lokasi mis. asia-southeast2), lalu tab <i>Rules</i>, tempel aturan di bawah, <i>Publish</i>.</li>
+        <li><i>Project settings (ikon roda gigi) → Your apps → ikon Web (&lt;/&gt;)</i> → daftarkan app → salin isi <code>firebaseConfig</code> dan tempel di kotak di bawah.</li></ol>
+        <pre class="code">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}</pre></details>
+      <label>Tempel firebaseConfig</label><textarea id="fbcfg" placeholder='{ apiKey: "...", authDomain: "...", projectId: "...", appId: "..." }'></textarea>
+      <button class="btn pri" style="margin-top:8px" data-act="cloud-save">Simpan konfigurasi</button>`}</div>
   <div class="card"><h2>Hapus data</h2><div class="row">
     <button class="btn danger" data-act="del-sample">Hapus data contoh</button><button class="btn danger" data-act="del-attempts">Hapus semua riwayat</button><button class="btn danger fill" data-act="reset">Reset total</button></div></div>`;
 };
@@ -1452,7 +1671,7 @@ function setBind(el) {
   else if (el.type === 'radio') { if (el.checked) o[last] = el.value; }
   else if (el.type === 'number') o[last] = el.value === '' ? '' : Number(el.value);
   else o[last] = el.value;
-  if (rootName === 'settings') Store.schedule();
+  if (rootName === 'settings') { S.setU = Date.now(); Store.schedule(); }
 }
 
 document.addEventListener('input', e => {
@@ -1475,6 +1694,7 @@ document.addEventListener('change', async e => {
     if (d.rerender) {
       if (d.rerender === 'kind') { UI.pk.spec = clone(kindSpec(UI.pk.kind)); }
       if (d.rerender === 'reset') { UI.lat.topic = ''; }
+      if (d.rerender === 'resetdr') { const o = t.dataset.bind.startsWith('dd') ? UI.dd : UI.dr; o.topic = ''; }
       if (t.dataset.bind === 'qd.cat') { /* kategori berubah: tampilan opsi menyesuaikan */ }
       keepScroll(render);
     }
@@ -1486,7 +1706,8 @@ document.addEventListener('change', async e => {
   else if (d.eself) {
     const card = t.closest('[data-ecard]'), a = S.attempts.find(x => x.id === UI.params.id), it = a.items.find(x => x.id === d.eself);
     card.querySelector('.es-live').textContent = essaySelfScore(it, $$('[data-eself]', card).map(c => c.checked));
-  } else if (t.id === 'bank-cat') { UI.bankCat = t.value; UI.bankTopic = ''; UI.bankLimit = 50; keepScroll(render); }
+  } else if (t.id === 'bank-drill') { UI.bankDrill = t.value; UI.bankLimit = 50; $('#bank-list').innerHTML = V.bankList(); }
+  else if (t.id === 'bank-cat') { UI.bankCat = t.value; UI.bankTopic = ''; UI.bankLimit = 50; keepScroll(render); }
   else if (t.id === 'bank-topic') { UI.bankTopic = t.value; UI.bankLimit = 50; $('#bank-list').innerHTML = V.bankList(); }
   else if (t.id === 'imp-file' && t.files[0]) { await importFile(t.files[0]); t.value = ''; }
   else if (d.restore && t.files[0]) { await restoreFile(t.files[0], d.restore); t.value = ''; }
@@ -1514,7 +1735,7 @@ document.addEventListener('click', async e => {
     case 'new-pkg': UI.pk = {id: null, name: '', kind: 'SKD', duration: '', mode: 'random', spec: clone(kindSpec('SKD')), items: [], q: ''}; go('pkgform'); break;
     case 'edit-pkg': { const p = S.packages.find(x => x.id === d.id); UI.pk = {...clone(p), duration: p.duration || '', q: ''}; go('pkgform'); break; }
     case 'dup-pkg': { const p = clone(S.packages.find(x => x.id === d.id)); p.id = uid(); p.name += ' (salinan)'; p.sample = false; S.packages.push(p); Store.schedule(); render(); break; }
-    case 'del-pkg': if (await ask('<h3>Hapus paket?</h3><p>Riwayat pengerjaan tetap tersimpan.</p>', 'Hapus', 'Batal', true)) { S.packages = S.packages.filter(p => p.id !== d.id); Store.schedule(); render(); } break;
+    case 'del-pkg': if (await ask('<h3>Hapus paket?</h3><p>Riwayat pengerjaan tetap tersimpan.</p>', 'Hapus', 'Batal', true)) { tomb([d.id]); S.packages = S.packages.filter(p => p.id !== d.id); Store.schedule(); render(); } break;
     case 'pk-add-row': UI.pk.spec.push({cat: 'SKB', topic: '', n: 10}); keepScroll(render); break;
     case 'pk-del-row': UI.pk.spec.splice(Number(d.i), 1); keepScroll(render); break;
     case 'save-pkg': {
@@ -1522,15 +1743,32 @@ document.addEventListener('click', async e => {
       if (!p.name.trim()) return toast('Nama paket wajib diisi.');
       if (p.mode === 'manual' && !p.items.length) return toast('Pilih minimal satu soal.');
       if (p.mode === 'random' && !p.spec.some(r => Number(r.n) > 0)) return toast('Isi jumlah soal minimal satu baris.');
-      const o = {id: p.id || uid(), name: p.name.trim(), kind: p.kind, duration: p.duration === '' ? null : Number(p.duration), mode: p.mode, spec: p.spec.map(r => ({cat: r.cat, topic: r.topic || '', n: Number(r.n) || 0})), items: p.items.slice(), sample: false};
+      const o = {id: p.id || uid(), name: p.name.trim(), kind: p.kind, duration: p.duration === '' ? null : Number(p.duration), mode: p.mode, spec: p.spec.map(r => ({cat: r.cat, topic: r.topic || '', n: Number(r.n) || 0})), items: p.items.slice(), sample: false, u: Date.now()};
       const i = S.packages.findIndex(x => x.id === o.id); if (i >= 0) S.packages[i] = o; else S.packages.push(o);
       Store.schedule(); toast('Paket disimpan.'); go('packages'); break;
     }
+    /* ----- drilling ----- */
+    case 'start-drill-quick': startDrill({...UI.dr, n: Number(d.n), title: `Drilling ${d.n} soal${UI.dr.cat ? ' ' + UI.dr.cat : ''}`}); break;
+    case 'start-drill': { const x = S.drills.find(v => v.id === d.id); if (x) startDrill({...x, title: x.name}); break; }
+    case 'new-drill': UI.dd = {id: null, name: '', n: 20, sec: DRILL_SEC, cat: '', topic: '', src: 'all'}; go('drillform'); break;
+    case 'edit-drill': UI.dd = clone(S.drills.find(x => x.id === d.id)); go('drillform'); break;
+    case 'dd-n': UI.dd.n = Number(d.n); keepScroll(render); break;
+    case 'save-drill': {
+      const x = UI.dd; if (!x.name.trim()) return toast('Nama paket wajib diisi.');
+      const o = {id: x.id || uid(), name: x.name.trim(), n: Math.max(1, Number(x.n) || 10), sec: Math.max(5, Number(x.sec) || DRILL_SEC), cat: x.cat || '', topic: x.topic || '', src: x.src || 'all', u: Date.now()};
+      const i = S.drills.findIndex(v => v.id === o.id); if (i >= 0) S.drills[i] = o; else S.drills.push(o);
+      Store.schedule(); toast('Paket drilling disimpan.'); go('drill'); break;
+    }
+    case 'del-drill': if (await ask('<h3>Hapus paket drilling?</h3>', 'Hapus', 'Batal', true)) { tomb([d.id]); S.drills = S.drills.filter(x => x.id !== d.id); Store.schedule(); render(); } break;
+    case 'drill-skip': drillNext(); break;
+    case 'new-drill-q': UI.qd = newQd(UI.dr.cat || 'SKB'); UI.qd.drill = true; go('qform'); break;
+    case 'imp-drill': UI.imp.drill = true; UI.imp.target = 'mc'; go('import'); break;
+    case 'drill-bank': UI.bankTab = 'mc'; UI.bankDrill = '1'; UI.bankCat = ''; UI.bankTopic = ''; go('bank'); break;
     /* ----- latihan ----- */
     case 'start-practice': startPractice(); break;
     case 'remedial': startRemedial(d.w); break;
     /* ----- bank soal ----- */
-    case 'bank-tab': UI.bankTab = d.t; UI.bankTopic = ''; UI.bankCat = ''; UI.bankLimit = 50; render(); break;
+    case 'bank-tab': UI.bankTab = d.t; UI.bankDrill = ''; UI.bankTopic = ''; UI.bankCat = ''; UI.bankLimit = 50; render(); break;
     case 'more': UI.bankLimit += 50; $('#bank-list').innerHTML = V.bankList(); break;
     case 'new-q': UI.qd = newQd(); go('qform'); break;
     case 'new-es': UI.ed = newEd(); go('eform'); break;
@@ -1540,11 +1778,11 @@ document.addEventListener('click', async e => {
       else { const e = S.essays.find(x => x.id === d.id); UI.ed = {...clone(e), rubric: e.rubric.map(r => ({point: r.point, kw: r.keywords.join(', '), weight: r.weight}))}; go('eform'); }
       break;
     }
-    case 'del-q': if (await ask('<h3>Hapus soal ini?</h3>', 'Hapus', 'Batal', true)) { S.questions = S.questions.filter(x => x.id !== d.id); S.essays = S.essays.filter(x => x.id !== d.id); removeQuestionRefs([d.id]); Store.schedule(); keepScroll(render); } break;
+    case 'del-q': if (await ask('<h3>Hapus soal ini?</h3>', 'Hapus', 'Batal', true)) { tomb([d.id]); S.questions = S.questions.filter(x => x.id !== d.id); S.essays = S.essays.filter(x => x.id !== d.id); removeQuestionRefs([d.id]); Store.schedule(); keepScroll(render); } break;
     case 'save-q': {
-      const q = UI.qd, n = normMC({cat: q.cat, topic: q.topic, text: q.text, options: q.options, key: q.key, weights: q.weights, explain: q.explain, difficulty: q.difficulty});
+      const q = UI.qd, n = normMC({cat: q.cat, topic: q.topic, text: q.text, options: q.options, key: q.key, weights: q.weights, explain: q.explain, difficulty: q.difficulty, drill: q.drill});
       if (n.errs.length) return toast(n.errs[0]);
-      const o = {id: q.id || uid(), ...n.q}, i = S.questions.findIndex(x => x.id === o.id);
+      const o = {id: q.id || uid(), ...n.q, u: Date.now()}, i = S.questions.findIndex(x => x.id === o.id);
       if (i >= 0) S.questions[i] = o; else S.questions.push(o);
       Store.schedule(); toast('Soal disimpan.'); UI.bankTab = 'mc'; go('bank'); break;
     }
@@ -1553,7 +1791,7 @@ document.addEventListener('click', async e => {
     case 'save-es': {
       const e = UI.ed, n = normEssay({topic: e.topic, text: e.text, model: e.model, legal: e.legal, rubric: e.rubric.map(r => ({point: r.point, keywords: r.kw, weight: r.weight}))});
       if (n.errs.length) return toast(n.errs[0]);
-      const o = {id: e.id || uid(), ...n.q}, i = S.essays.findIndex(x => x.id === o.id);
+      const o = {id: e.id || uid(), ...n.q, u: Date.now()}, i = S.essays.findIndex(x => x.id === o.id);
       if (i >= 0) S.essays[i] = o; else S.essays.push(o);
       Store.schedule(); toast('Soal esai disimpan.'); UI.bankTab = 'es'; go('bank'); break;
     }
@@ -1574,19 +1812,24 @@ document.addEventListener('click', async e => {
     case 'essay-save': {
       const a = S.attempts.find(x => x.id === UI.params.id), it = a.items.find(x => x.id === d.id), card = b.closest('[data-ecard]');
       const checked = $$('[data-eself]', card).map(c => c.checked);
-      a.essay[d.id].self = {checked, score: essaySelfScore(it, checked)};
+      a.essay[d.id].self = {checked, score: essaySelfScore(it, checked)}; a.u = Date.now();
       Store.schedule(); toast('Penilaian mandiri disimpan: ' + a.essay[d.id].self.score); keepScroll(render); break;
     }
-    case 'del-att': if (await ask('<h3>Hapus riwayat ini?</h3>', 'Hapus', 'Batal', true)) { S.attempts = S.attempts.filter(a => a.id !== d.id); Store.schedule(); keepScroll(render); } break;
+    case 'del-att': if (await ask('<h3>Hapus riwayat ini?</h3>', 'Hapus', 'Batal', true)) { tomb([d.id]); S.attempts = S.attempts.filter(a => a.id !== d.id); Store.schedule(); keepScroll(render); } break;
     /* ----- data ----- */
     case 'export': exportAll(); break;
+    case 'cloud-save': { const c = parseFbCfg($('#fbcfg').value); if (!c) return toast('Konfigurasi tidak valid (butuh apiKey, projectId, appId).'); Cloud.setCfg(c); toast('Konfigurasi disimpan. Memuat Firebase…'); await Cloud.init(); render(); break; }
+    case 'cloud-login': Cloud.login(); break;
+    case 'cloud-logout': Cloud.logout(); break;
+    case 'cloud-sync': Cloud.sync(true); break;
+    case 'cloud-clear': if (await ask('<h3>Lepas koneksi cloud?</h3><p>Data lokal tetap ada. Data di cloud tidak dihapus.</p>', 'Lepas', 'Batal')) { await Cloud.logout(); Cloud.setCfg(null); Cloud.ready = false; Cloud.user = null; Cloud.msg = ''; render(); } break;
     case 'del-sample': if (await ask('<h3>Hapus data contoh?</h3><p>Semua soal, esai, dan paket berlabel "contoh" dihapus. Riwayat tidak terpengaruh.</p>', 'Hapus', 'Batal', true)) {
-      const ids = [...S.questions, ...S.essays].filter(x => x.sample).map(x => x.id);
+      const ids = [...S.questions, ...S.essays, ...S.packages].filter(x => x.sample).map(x => x.id); tomb(ids);
       S.questions = S.questions.filter(x => !x.sample); S.essays = S.essays.filter(x => !x.sample); S.packages = S.packages.filter(p => !p.sample);
       removeQuestionRefs(ids); Store.schedule(); toast('Data contoh dihapus.'); render();
     } break;
-    case 'del-attempts': if (await ask('<h3>Hapus semua riwayat?</h3><p>Seluruh riwayat percobaan, daftar soal salah, dan progres dihapus. Bank soal tetap ada.</p>', 'Hapus', 'Batal', true)) { S.attempts = []; S.wrong = {}; Store.schedule(); toast('Riwayat dihapus.'); render(); } break;
-    case 'reset': if (await ask('<h3>Reset total?</h3><p>SEMUA data (bank soal, paket, riwayat, pengaturan) akan dihapus dari perangkat ini. Pastikan sudah ekspor backup.</p>', 'Reset semua', 'Batal', true)) { stopTimer(); Sess.clear(); S = freshState(); seed(); await Store.flush(); toast('Data direset.'); go('home'); } break;
+    case 'del-attempts': if (await ask('<h3>Hapus semua riwayat?</h3><p>Seluruh riwayat percobaan, daftar soal salah, dan progres dihapus. Bank soal tetap ada.</p>', 'Hapus', 'Batal', true)) { tomb(S.attempts.map(a => a.id)); S.attempts = []; S.wrong = {}; Store.schedule(); toast('Riwayat dihapus.'); render(); } break;
+    case 'reset': if (await ask('<h3>Reset total?</h3><p>SEMUA data (bank soal, paket, riwayat, pengaturan) akan dihapus dari perangkat ini. Pastikan sudah ekspor backup.</p>', 'Reset semua', 'Batal', true)) { stopTimer(); Sess.clear(); tomb([...S.questions, ...S.essays, ...S.packages, ...S.drills, ...S.attempts].map(x => x.id)); const dl = S.del; S = freshState(); S.del = dl; seed(); await Store.flush(); toast('Data direset.'); go('home'); } break;
   }
 });
 
@@ -1603,7 +1846,7 @@ document.addEventListener('keydown', e => {
 function persistNow() { if (Sess.cur) { if (UI.view === 'exam' && TM.int) { const now = Date.now(); Sess.cur.usedMs += Math.min(now - TM.last, 65000); TM.last = now; } Sess.save(); } Store.flush(); }
 window.addEventListener('beforeunload', persistNow);
 window.addEventListener('pagehide', persistNow);
-document.addEventListener('visibilitychange', () => { if (document.hidden) persistNow(); else if (TM.int) tick(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) persistNow(); else { if (TM.int) tick(); Cloud.schedule(); } });
 
 /* =====================================================================
    18. MULAI APLIKASI
@@ -1617,6 +1860,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) persi
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
   if (Sess.cur && Sess.cur.items) { UI.paused = true; UI.view = 'exam'; }   // lanjutkan ujian yang terputus (waktu dijeda)
   render();
+  Cloud.init();
 })();
 
 })();
